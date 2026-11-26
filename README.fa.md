@@ -76,7 +76,8 @@ fiftyone-local-studio/
 ├── launch.sh                  # اجراکننده سریع در لینوکس (تنظیم خودکار NO_PROXY)
 ├── scripts/
 │   ├── apply_patch.py         # اعمال تغییرات روی fiftyone (همراه با بکاپ و --restore)
-│   └── verify_install.py      # تست سلامت ماژول‌ها، MongoDB، فایل‌های استاتیک و پروکسی
+│   ├── verify_install.py      # تست سلامت ماژول‌ها، MongoDB، فایل‌های استاتیک و پروکسی
+│   └── setup_path.py          # ثبت دستور سراسری fifiyone در PATH ویندوز و لینوکس
 └── src/
     └── fiftyone_overrides/    # فایل‌های افزوده و ویرایش‌شده (پشتیبانی از ویندوز و لینوکس)
 ```
@@ -108,15 +109,17 @@ cd fiftyone-local-studio
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
-۳. برای اجراهای بعدی در هر زمان:
+۳. برای اجراهای بعدی **از هر جای CMD یا PowerShell** (بدون نیاز به رفتن داخل پوشه) کافی است تایپ کنید:
 ```powershell
-.\launch.ps1
+fifiyone
 ```
+*(یا با پورت دلخواه `fifiyone 5152` / یا از داخل پوشه `.\launch.ps1 -Port 5151`)*
 
 **مدیریت خودکار خطاها و پروکسی در `install.ps1`:**
 - پایتون `3.10` تا `3.12` را پیدا کرده و در نبود آن پیشنهاد/نصب با `winget` را انجام می‌دهد.
 - وجود فایل سیستمی `vcruntime140_1.dll` مورد نیاز MongoDB را بررسی می‌کند.
 - تنظیمات پروکسی سیستم/کاربر (مانند `127.0.0.1:10808`) را بررسی و `localhost,127.0.0.1,::1` را به `NO_PROXY` اضافه می‌کند تا سرور محلی برنامه مسدود نشود؛ همچنین در صورت خطا یا خاموش بودن پروکسی، `pip` را به‌صورت خودکار با اتصال مستقیم مجدداً اجرا و پکیج `pysocks` را برای پشتیبانی SOCKS نصب می‌کند.
+- دستور **`fifiyone`** را به‌صورت خودکار در `PATH` کاربر ثبت می‌کند تا در تمام پوشه‌ها قابل اجرا باشد.
 
 ### در لینوکس
 ۱. دریافت مخزن و دادن دسترسی اجرا به اسکریپت‌ها:
@@ -129,10 +132,11 @@ chmod +x install.sh launch.sh
 ```bash
 ./install.sh
 ```
-۳. اجرا در هر زمان:
+۳. اجرا در هر زمان **از هر پوشه‌ای در ترمینال**:
 ```bash
-./launch.sh
+fifiyone
 ```
+*(یا با پورت دلخواه `fifiyone 5152` و همچنین `./launch.sh --port 5151`)*
 
 ---
 
@@ -180,14 +184,18 @@ python -m pip install -r requirements.txt
 ```
 *(نکته: اگر در زمان نصب با خطای `SOCKS` یا `ProxyError` مواجه شدید و پروکسی خاموش است، متغیرهای پروکسی را موقتاً خالی کنید یا `--proxy ""` را به دستور `pip` بدهید.)*
 
-### گام ۵: اعمال فایل‌های پروژه و بررسی سلامت
+### گام ۵: اعمال فایل‌های پروژه و ثبت دستور در PATH (اختیاری)
 ```bash
 python scripts/apply_patch.py --apply
 python scripts/verify_install.py
+# اختیاری: ثبت دستور سراسری fifiyone در PATH برای اجرا از هر جای سیستم:
+python scripts/setup_path.py
 ```
 *(برای پیش‌نمایش بدون تغییر از `--dry-run` و برای بازگشت به نسخه خام FiftyOne از `python scripts/apply_patch.py --restore` استفاده کنید.)*
 
 ### گام ۶: اجرای برنامه
+- اگر در گام ۵ دستور `setup_path.py` را اجرا کرده‌اید، از هر پوشه‌ای کافی است بزنید: **`fifiyone`**
+- یا پس از فعال بودن `.venv` اجرا کنید:
 ```bash
 fiftyone app launch --port 5151 --wait -1
 ```

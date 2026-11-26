@@ -137,10 +137,11 @@ run_pip "$TARGET_PY" install -r "$REPO_ROOT/requirements.txt"
 "$TARGET_PY" "$REPO_ROOT/scripts/apply_patch.py" --apply
 "$TARGET_PY" "$REPO_ROOT/scripts/verify_install.py"
 chmod +x "$REPO_ROOT/install.sh" "$REPO_ROOT/launch.sh" || true
+"$TARGET_PY" "$REPO_ROOT/scripts/setup_path.py" || true
 
 echo ""
 echo "[SUCCESS] Installation complete!"
-echo "Launch anytime with: ./launch.sh --port $PORT"
+echo "Open any terminal anywhere and run: fifiyone  (or ./launch.sh --port $PORT)"
 
 if [[ "$NO_LAUNCH" -eq 0 && -t 0 ]]; then
   read -r -p "Launch FiftyOne Local Studio now on http://localhost:$PORT ? [Y/n] " ans

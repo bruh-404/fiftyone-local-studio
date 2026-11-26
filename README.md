@@ -75,7 +75,8 @@ fiftyone-local-studio/
 ├── launch.sh                  # Linux launcher (auto NO_PROXY localhost bypass)
 ├── scripts/
 │   ├── apply_patch.py         # Deploy overrides cleanly with backup & --restore support
-│   └── verify_install.py      # Environment, imports, MongoDB, proxy & asset check
+│   ├── verify_install.py      # Environment, imports, MongoDB, proxy & asset check
+│   └── setup_path.py          # Register global 'fifiyone' command in PATH (Windows & Linux)
 └── src/
     └── fiftyone_overrides/    # Modified & added FiftyOne server/core/static files
         ├── core/
@@ -110,17 +111,17 @@ fiftyone-local-studio/
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\install.ps1
    ```
-3. To start the app later at any time:
+3. To start the app later **from any folder** in CMD or PowerShell:
    ```powershell
-   .\launch.ps1
+   fifiyone
    ```
-   *(Optional flags: `.\install.ps1 -Global`, `.\install.ps1 -Port 5152 -SkipLaunch`, `.\launch.ps1 -Port 5152`)*
+   *(Custom port: `fifiyone 5152` or `.\launch.ps1 -Port 5152`. Install flags: `.\install.ps1 -Global`, `.\install.ps1 -Port 5152 -SkipLaunch`)*
 
 **What `install.ps1` handles automatically:**
 - Detects Python `3.10–3.12` (or installs Python 3.12 via `winget` if missing).
 - Checks for `vcruntime140_1.dll` / VC++ Redistributable (used by MongoDB).
 - Inspects active Process/User/Registry proxy variables, adds `localhost,127.0.0.1,::1` to `NO_PROXY`, pre-installs `pysocks` if SOCKS proxy is active, and retries `pip` directly if your local proxy port is offline or rejects PyPI.
-- Creates `.venv`, installs dependencies, backs up original `fiftyone` files, deploys `src/fiftyone_overrides`, verifies MongoDB & routes, and offers to launch immediately.
+- Creates `.venv`, installs dependencies, backs up original `fiftyone` files, deploys `src/fiftyone_overrides`, verifies MongoDB & routes, registers **`fifiyone`** in your User `PATH`, and offers to launch immediately.
 
 ### Linux
 1. Clone the repository and make the scripts executable:
@@ -133,11 +134,11 @@ fiftyone-local-studio/
    ```bash
    ./install.sh
    ```
-3. Launch anytime afterward:
+3. Launch anytime afterward **from any directory**:
    ```bash
-   ./launch.sh
+   fifiyone
    ```
-   *(Optional flags: `./install.sh --global`, `./install.sh --port 5152 --no-launch`, `./launch.sh --port 5152`)*
+   *(Custom port: `fifiyone 5152` or `./launch.sh --port 5152`. Install flags: `./install.sh --global`, `./install.sh --port 5152 --no-launch`)*
 
 ---
 
@@ -188,11 +189,14 @@ python -m pip install -r requirements.txt
 ```
 *(If `pip` fails with `SOCKS` or proxy errors while your proxy is disabled/unreachable, temporarily unset `HTTP_PROXY`/`HTTPS_PROXY`/`ALL_PROXY` or run `python -m pip install --proxy "" -r requirements.txt`.)*
 
-### Step 5: Apply Project Files & Verify
+### Step 5: Apply Project Files & Register Global Command (Optional)
 ```bash
 python scripts/apply_patch.py --apply
 python scripts/verify_install.py
+# Optional: register 'fifiyone' in User PATH so you can launch from any folder:
+python scripts/setup_path.py
 ```
+*(Note: If you skip `setup_path.py` and used `.venv`, always activate `.venv` first before running `fiftyone app launch --port 5151 --wait -1`.)*
 *(To inspect changes first without writing, pass `--dry-run`. To revert cleanly back to stock upstream FiftyOne at any time, run `python scripts/apply_patch.py --restore`.)*
 
 ### Step 6: Launch & Open in Browser
