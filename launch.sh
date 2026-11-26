@@ -19,12 +19,12 @@ else
 fi
 
 if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
-  echo "FiftyOne Local Studio Launcher (fifiyone)"
+  echo "FiftyOne Local Studio Launcher (fiftyone)"
   echo "Usage:"
-  echo "  fifiyone                  Launch on default port 5151"
-  echo "  fifiyone 5152             Launch on custom port 5152"
-  echo "  fifiyone --port 5152      Launch on custom port 5152"
-  echo "  fifiyone <cli-args...>    Forward arguments to fiftyone CLI"
+  echo "  fiftyone                  Launch on default port 5151"
+  echo "  fiftyone 5152             Launch on custom port 5152"
+  echo "  fiftyone --port 5152      Launch on custom port 5152"
+  echo "  fiftyone <cli-args...>    Forward arguments to fiftyone CLI"
   exit 0
 fi
 

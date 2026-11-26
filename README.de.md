@@ -73,7 +73,7 @@ cd fiftyone-local-studio
 # Doppelklick auf install.bat oder:
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 # Danach von überall in CMD/PowerShell starten mit:
-fifiyone
+fiftyone
 # (oder im Ordner: .\launch.ps1)
 ```
 
@@ -84,7 +84,7 @@ cd fiftyone-local-studio
 chmod +x install.sh launch.sh
 ./install.sh
 # Danach von überall im Terminal starten mit:
-fifiyone
+fiftyone
 ```
 
 ---
@@ -111,11 +111,11 @@ fifiyone
    ```bash
    python scripts/apply_patch.py --apply
    python scripts/verify_install.py
-   # Optional: globalen Befehl 'fifiyone' im PATH registrieren:
+   # Optional: globalen Befehl 'fiftyone' im PATH registrieren:
    python scripts/setup_path.py
    ```
    *(Zurücksetzen auf Original-FiftyOne jederzeit per `python scripts/apply_patch.py --restore` möglich.)*
-6. Starten (mit `fifiyone` von überall oder bei aktivierter `.venv`):
+6. Starten (mit `fiftyone` in jedem neuen Terminal ohne aktives `.venv`, oder bei aktivierter `.venv` per):
    ```bash
    fiftyone app launch --port 5151 --wait -1
    ```

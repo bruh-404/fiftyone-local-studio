@@ -225,13 +225,13 @@ Write-Host "Verifying installation..." -ForegroundColor Cyan
 & $targetPy (Join-Path $RepoRoot "scripts\verify_install.py")
 if ($LASTEXITCODE -ne 0) { throw "Verification check failed." }
 
-Write-Host "Registering global command 'fifiyone' in User PATH..." -ForegroundColor Cyan
+Write-Host "Registering global command 'fiftyone' in User PATH..." -ForegroundColor Cyan
 & $targetPy (Join-Path $RepoRoot "scripts\setup_path.py")
 if ($LASTEXITCODE -ne 0) { Write-Host "[WARN] Could not register PATH launcher." -ForegroundColor Yellow }
 
 Write-Host ""
 Write-Host "[SUCCESS] Installation complete!" -ForegroundColor Green
-Write-Host "Open any CMD/PowerShell window anywhere and run: fifiyone" -ForegroundColor Cyan
+Write-Host "Open any CMD/PowerShell window anywhere and run: fiftyone" -ForegroundColor Cyan
 Write-Host "Or launch directly from this folder with: .\launch.ps1 -Port $Port" -ForegroundColor DarkGray
 
 if (-not $SkipLaunch) {

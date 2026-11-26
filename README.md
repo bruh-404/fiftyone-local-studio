@@ -76,7 +76,7 @@ fiftyone-local-studio/
 ├── scripts/
 │   ├── apply_patch.py         # Deploy overrides cleanly with backup & --restore support
 │   ├── verify_install.py      # Environment, imports, MongoDB, proxy & asset check
-│   └── setup_path.py          # Register global 'fifiyone' command in PATH (Windows & Linux)
+│   └── setup_path.py          # Register global 'fiftyone' command in PATH (Windows & Linux)
 └── src/
     └── fiftyone_overrides/    # Modified & added FiftyOne server/core/static files
         ├── core/
@@ -113,15 +113,15 @@ fiftyone-local-studio/
    ```
 3. To start the app later **from any folder** in CMD or PowerShell:
    ```powershell
-   fifiyone
+   fiftyone
    ```
-   *(Custom port: `fifiyone 5152` or `.\launch.ps1 -Port 5152`. Install flags: `.\install.ps1 -Global`, `.\install.ps1 -Port 5152 -SkipLaunch`)*
+   *(Custom port: `fiftyone 5152` or `.\launch.ps1 -Port 5152`. Install flags: `.\install.ps1 -Global`, `.\install.ps1 -Port 5152 -SkipLaunch`)*
 
 **What `install.ps1` handles automatically:**
 - Detects Python `3.10–3.12` (or installs Python 3.12 via `winget` if missing).
 - Checks for `vcruntime140_1.dll` / VC++ Redistributable (used by MongoDB).
 - Inspects active Process/User/Registry proxy variables, adds `localhost,127.0.0.1,::1` to `NO_PROXY`, pre-installs `pysocks` if SOCKS proxy is active, and retries `pip` directly if your local proxy port is offline or rejects PyPI.
-- Creates `.venv`, installs dependencies, backs up original `fiftyone` files, deploys `src/fiftyone_overrides`, verifies MongoDB & routes, registers **`fifiyone`** in your User `PATH`, and offers to launch immediately.
+- Creates `.venv`, installs dependencies, backs up original `fiftyone` files, deploys `src/fiftyone_overrides`, verifies MongoDB & routes, registers **`fiftyone`** in your User `PATH`, and offers to launch immediately.
 
 ### Linux
 1. Clone the repository and make the scripts executable:
@@ -136,9 +136,9 @@ fiftyone-local-studio/
    ```
 3. Launch anytime afterward **from any directory**:
    ```bash
-   fifiyone
+   fiftyone
    ```
-   *(Custom port: `fifiyone 5152` or `./launch.sh --port 5152`. Install flags: `./install.sh --global`, `./install.sh --port 5152 --no-launch`)*
+   *(Custom port: `fiftyone 5152` or `./launch.sh --port 5152`. Install flags: `./install.sh --global`, `./install.sh --port 5152 --no-launch`)*
 
 ---
 
@@ -193,13 +193,15 @@ python -m pip install -r requirements.txt
 ```bash
 python scripts/apply_patch.py --apply
 python scripts/verify_install.py
-# Optional: register 'fifiyone' in User PATH so you can launch from any folder:
+# Optional: register global 'fiftyone' launcher in User PATH (works in any new terminal without activating .venv):
 python scripts/setup_path.py
 ```
 *(Note: If you skip `setup_path.py` and used `.venv`, always activate `.venv` first before running `fiftyone app launch --port 5151 --wait -1`.)*
 *(To inspect changes first without writing, pass `--dry-run`. To revert cleanly back to stock upstream FiftyOne at any time, run `python scripts/apply_patch.py --restore`.)*
 
 ### Step 6: Launch & Open in Browser
+- If you ran `setup_path.py`, open any normal terminal (outside an activated `.venv`) and run **`fiftyone`** (or **`fiftyone 5152`**).
+- If `.venv` is currently activated in your terminal, run:
 ```bash
 fiftyone app launch --port 5151 --wait -1
 ```

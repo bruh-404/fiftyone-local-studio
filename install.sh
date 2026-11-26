@@ -141,7 +141,7 @@ chmod +x "$REPO_ROOT/install.sh" "$REPO_ROOT/launch.sh" || true
 
 echo ""
 echo "[SUCCESS] Installation complete!"
-echo "Open any terminal anywhere and run: fifiyone  (or ./launch.sh --port $PORT)"
+echo "Open any terminal anywhere and run: fiftyone  (or ./launch.sh --port $PORT)"
 
 if [[ "$NO_LAUNCH" -eq 0 && -t 0 ]]; then
   read -r -p "Launch FiftyOne Local Studio now on http://localhost:$PORT ? [Y/n] " ans
