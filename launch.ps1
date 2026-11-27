@@ -51,11 +51,25 @@ if ($rawArgs.Count -eq 1 -and $rawArgs[0] -match "^\d+$") {
     $forwardCli = $true
 }
 
+$cliBootstrap = "import sys; from fiftyone.core.cli import main; sys.argv[0] = 'fiftyone'; sys.exit(main())"
+
 if ($forwardCli) {
-    & $pyExe -m fiftyone.core.cli @rawArgs
+    $execArgs = @($rawArgs)
+    $isAppLaunch = ($execArgs.Count -ge 2 -and $execArgs[0] -eq "app" -and $execArgs[1] -eq "launch")
+    $hasWaitOrHelp = $false
+    foreach ($a in $execArgs) {
+        if ($a -in @("-w", "--wait", "-h", "--help") -or $a -like "--wait=*") {
+            $hasWaitOrHelp = $true
+            break
+        }
+    }
+    if ($isAppLaunch -and -not $hasWaitOrHelp) {
+        $execArgs += @("--wait", "-1")
+    }
+    & $pyExe -c $cliBootstrap @execArgs
     exit $LASTEXITCODE
 }
 
 Write-Host "Starting FiftyOne Local Studio on http://localhost:$Port ..." -ForegroundColor Cyan
-& $pyExe -m fiftyone.core.cli app launch --port $Port --wait -1
+& $pyExe -c $cliBootstrap app launch --port $Port --wait -1
 exit $LASTEXITCODE

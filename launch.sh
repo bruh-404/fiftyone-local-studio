@@ -39,9 +39,23 @@ elif [[ $# -gt 0 ]]; then
   FORWARD_CLI=1
 fi
 
+CLI_BOOT="import sys; from fiftyone.core.cli import main; sys.argv[0] = 'fiftyone'; sys.exit(main())"
+
 if [[ "$FORWARD_CLI" -eq 1 ]]; then
-  exec "$PY_BIN" -m fiftyone.core.cli "$@"
+  EXEC_ARGS=("$@")
+  if [[ $# -ge 2 && "$1" == "app" && "$2" == "launch" ]]; then
+    has_wait_or_help=0
+    for arg in "$@"; do
+      case "$arg" in
+        -w|--wait|--wait=*|-h|--help) has_wait_or_help=1; break ;;
+      esac
+    done
+    if [[ "$has_wait_or_help" -eq 0 ]]; then
+      EXEC_ARGS+=("--wait" "-1")
+    fi
+  fi
+  exec "$PY_BIN" -c "$CLI_BOOT" "${EXEC_ARGS[@]}"
 fi
 
 echo "Starting FiftyOne Local Studio on http://localhost:$PORT ..."
-exec "$PY_BIN" -m fiftyone.core.cli app launch --port "$PORT" --wait -1
+exec "$PY_BIN" -c "$CLI_BOOT" app launch --port "$PORT" --wait -1
