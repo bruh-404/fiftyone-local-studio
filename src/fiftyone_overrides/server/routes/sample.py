@@ -289,6 +289,57 @@ def ensure_sample_field(sample: fo.Sample, field: str):
 
         current = current[part]
 
+def _clamp_sample_label_geometry(sample: fo.Sample) -> None:
+    try:
+        field_names = list(sample.field_names)
+    except Exception:
+        return
+    for fname in field_names:
+        try:
+            val = sample.get_field(fname)
+        except Exception:
+            continue
+        if val is None:
+            continue
+        dets = getattr(val, "detections", None)
+        if dets is not None:
+            for det in dets:
+                bb = getattr(det, "bounding_box", None)
+                if bb and len(bb) == 4:
+                    x1 = max(0.0, min(1.0, float(bb[0])))
+                    y1 = max(0.0, min(1.0, float(bb[1])))
+                    x2 = max(0.0, min(1.0, float(bb[0]) + float(bb[2])))
+                    y2 = max(0.0, min(1.0, float(bb[1]) + float(bb[3])))
+                    det.bounding_box = [min(x1, x2), min(y1, y2), abs(x2 - x1), abs(y2 - y1)]
+            continue
+        bb = getattr(val, "bounding_box", None)
+        if bb and len(bb) == 4:
+            x1 = max(0.0, min(1.0, float(bb[0])))
+            y1 = max(0.0, min(1.0, float(bb[1])))
+            x2 = max(0.0, min(1.0, float(bb[0]) + float(bb[2])))
+            y2 = max(0.0, min(1.0, float(bb[1]) + float(bb[3])))
+            val.bounding_box = [min(x1, x2), min(y1, y2), abs(x2 - x1), abs(y2 - y1)]
+            continue
+        polys = getattr(val, "polylines", None)
+        if polys is not None:
+            for poly in polys:
+                pts_groups = getattr(poly, "points", None)
+                if pts_groups:
+                    poly.points = [
+                        [[max(0.0, min(1.0, float(pt[0]))), max(0.0, min(1.0, float(pt[1])))] for pt in seg if len(pt) >= 2]
+                        for seg in pts_groups
+                    ]
+            continue
+        kps = getattr(val, "keypoints", None)
+        if kps is not None:
+            for kp in kps:
+                pts = getattr(kp, "points", None)
+                if pts:
+                    kp.points = [
+                        [max(0.0, min(1.0, float(pt[0]))), max(0.0, min(1.0, float(pt[1])))] if len(pt) >= 2 else pt
+                        for pt in pts
+                    ]
+
 def save_sample(
     sample: fo.Sample, if_last_modified_at: Union[datetime.datetime, None]
 ) -> str:
@@ -301,6 +352,7 @@ def save_sample(
     Returns:
         The ETag of the saved sample
     """
+    _clamp_sample_label_geometry(sample)
 
     if if_last_modified_at is not None:
         d = sample.to_mongo_dict(include_id=True)
