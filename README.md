@@ -34,24 +34,27 @@ Everything operates **100% locally** on your machine—no images, labels, or met
    - Deleting images when Sync is ON safely moves files to the **Windows Recycle Bin** (or OS Trash / delete cleanly on Linux).
    - **Auto Conflict Check on Open:** When opening a synced dataset whose disk images, labels, or classes (`data.yaml` / COCO JSON) changed externally, prompts you to choose **Load Disk → App**, **Apply App → Disk**, or **Disable Sync**.
 3. **Interactive Image Crop Tool (Smart Label Recalculation)**
-   - Crop images inside the Sample Modal by dragging on canvas or typing exact `X / Y / W / H` pixel values.
+   - Opens in **Full** image mode (`0, 0, W, H`) with all 8 corner/edge drag handles clearly visible; crop by dragging on canvas or typing exact `X / Y / W / H` pixel values.
    - Automatically recalculates all remaining bounding box coordinates so annotations remain aligned pixel-for-pixel.
    - **Partial-Cut Box Prompt:** Warns before applying when a crop cuts through part of a box, letting you choose **Keep (fit to crop)** or **Delete** per box or in bulk.
    - **Outside Box Notification:** Completely out-of-frame boxes are removed automatically with an instant notification listing removed classes.
-   - Refreshes image, dimensions (`width`, `height`, `size_bytes`), and boxes live inside the open viewer without closing the modal.
-4. **Class Management (`+ Add Class` / `- Delete Class`)**
+   - Refreshes image, dimensions (`width`, `height`, `size_bytes`), and boxes live inside the open viewer without closing the modal, with persistent cache-busting and strict `no-store` media headers so cropped images stay up-to-date across app restarts.
+4. **Full-Frame Sample Viewer & Boundary-Clamped Labeling**
+   - **Full-Image Auto-Fit (`Explore` & `Annotate`):** Opening or navigating between samples (`Next` / `Prev`) always displays the entire image centered at `90%` with clean margins on all 4 sides—no clipped edges or manual mouse zoom-out required.
+   - **Strict In-Bounds Annotation Clamping:** Creating, dragging, and resizing bounding boxes (plus keypoints and polylines) stay strictly inside `[0, 1]` image bounds—dragging stops cleanly at borders without shrinking boxes, and the backend (`sample.py`) also enforces `[0, 1]` bounds before saving to MongoDB and disk labels.
+5. **Class Management (`+ Add Class` / `- Delete Class`)**
    - Add classes directly to the annotation schema and sync to `data.yaml` / COCO categories.
    - Delete classes with live impact counts in two safe modes:
      - **Mode A (Boxes Only):** Remove boxes of that class, keep all images & other labels, and cleanly remap YOLO class IDs.
      - **Mode B (Images + Labels):** Delete all images and label files containing that class (sent to Recycle Bin when Sync is ON).
-5. **Upgraded Metadata Sidebar & Preserved Filter Position**
+6. **Upgraded Metadata Sidebar & Preserved Filter Position**
    - **Merged Multi-Select Dimensions (`W × H`):** Select one, multiple, or **`All`** image dimensions simultaneously, search sizes, click **`Clear all`**, or set manual min/max W/H ranges.
    - **File Size Dual-Thumb Slider (`size_bytes`):** Interactive byte range slider (`B / KB / MB`) + min/max numeric inputs (works even when `⚡ Query Performance` is active).
    - **Color Channels Slider & Limits (`num_channels`):** Dual-thumb channel range bar (`1 Gray`, `2`, `3 RGB`, `4 RGBA`), min/max channel limits, and active channel readout.
    - Active split/class filters and grid scroll position are preserved when editing or deleting samples, plus an **`Image X / Y`** counter overlay in the viewer.
-6. **Dataset Analytics Dashboard**
+7. **Dataset Analytics Dashboard**
    - Per-split (`train`, `val`, `test`) and overall metrics: split ratios, class balance alerts, unused class warnings, ultra-tiny box detection, file size **Min / Avg / Max / Total**, per-dimension image counts, and **per-channel image counts across splits & overall**, with one-click **`Filter`** jumps.
-7. **Full Multi-Language UI (`EN` / `DE` / `FA`), Light/Dark Themes & Built-In Docs**
+8. **Full Multi-Language UI (`EN` / `DE` / `FA`), Light/Dark Themes & Built-In Docs**
    - Instant runtime switching between **English**, **Deutsch**, and **فارسی** (RTL-aware) across header, sidebars, Analytics, View Bar stages (`+ stage`), Panels menu (`Curate` / `Analyze`), **Field Visibility** (`Selection` & `Filter rule`), dialogs, and built-in **Documentation** tab.
    - High-contrast **Light / Dark** theme styling across all buttons, modals, and badges.
    - **Direct Contextual Docs Links:** Clicking `(i)` inside **Field Visibility** or `⚡` in the sidebar jumps straight to the corresponding built-in guide section instead of leaving localhost.

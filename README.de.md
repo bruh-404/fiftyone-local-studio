@@ -34,19 +34,22 @@ Alle Abläufe laufen **100 % lokal** auf Ihrem Rechner – keine Bilder oder Ann
    - Gelöschte Bilder wandern bei aktivem Sync sicher in den **Windows-Papierkorb** (bzw. Papierkorb unter Linux via `send2trash`).
    - Erkennt manuelle Änderungen auf Disk beim Öffnen automatisch und bietet **Disk → App**, **App → Disk** oder **Sync AUS** an.
 3. **Intelligentes Bild-Zuschneiden (Crop) mit automatischer Box-Anpassung**
-   - Zuschneiden per Mausrahmen oder exakten Pixelwerten (`X / Y / B / H`).
+   - Startet standardmäßig im **Full-Modus** (`0, 0, B, H`) mit vollständig sichtbaren Ziehpunkten; Zuschneiden per Mausrahmen oder exakten Pixelwerten (`X / Y / B / H`).
    - Berechnet alle Box-Koordinaten pixelgenau neu; warnt vorab bei **angeschnittenen Boxen** (Behalten vs. Löschen) und meldet automatisch entfernte Boxen außerhalb des Ausschnitts per Benachrichtigung.
-   - Sofortige Aktualisierung von Bild, Abmessungen und Boxen direkt im geöffneten Viewer.
-4. **Klassenverwaltung (`+ Klasse hinzu` / `- Klasse löschen`)**
+   - Sofortige Aktualisierung von Bild, Abmessungen und Boxen direkt im geöffneten Viewer inklusive persistentem Cache-Busting und `no-store`-Headern für zuverlässige Anzeige nach einem Neustart.
+4. **Vollbild-Ansicht im Viewer & Begrenzung von Labels innerhalb des Bildes**
+   - **Automatische Vollbild-Einpassung (`Explore` & `Annotate`):** Beim Öffnen oder Wechseln von Bildern wird stets das gesamte Bild zentriert (90 % mit sauberem Rand) angezeigt – ohne abgeschnittene Ränder oder manuelles Herauszoomen.
+   - **Strikte Bildgrenzen beim Annotieren:** Beim Zeichnen, Verschieben (ohne Stauchung am Rand) und Skalieren von Boxen sowie Keypoints und Polylinien bleiben alle Koordinaten strikt innerhalb von `[0, 1]` – sowohl live im Canvas als auch beim Speichern im Backend (`sample.py`).
+5. **Klassenverwaltung (`+ Klasse hinzu` / `- Klasse löschen`)**
    - Neue Klassen direkt im Schema und in `data.yaml` / COCO JSON anlegen.
    - Klassen löschen mit Vorab-Zählung in zwei sicheren Modi: **Nur Boxen entfernen (inkl. YOLO-ID-Neuzuordnung)** oder **Bilder + Labels löschen**.
-5. **Erweiterte Metadaten-Seitenleiste & Erhaltene Filterposition**
+6. **Erweiterte Metadaten-Seitenleiste & Erhaltene Filterposition**
    - **Kombinierte Bildabmessungen (`B × H`):** Mehrfachauswahl, Option **„Alle (Alle Abmessungen)“**, **„Alle löschen“** und optionaler manueller Min/Max-Bereich.
    - **Dual-Schieberegler für Dateigröße (`size_bytes`) & Farbkanäle (`num_channels`):** Interaktive Regler und Min/Max-Limits (auch bei aktivem `⚡ Query Performance`).
    - Aktive Filter und Scroll-Position bleiben beim Löschen/Bearbeiten erhalten; Anzeige **`Bild X / Y`** direkt im Viewer.
-6. **Lokale Datensatz-Analytik (`Analytics`)**
+7. **Lokale Datensatz-Analytik (`Analytics`)**
    - Split-Verhältnisse (`train / val / test`), Klassenungleichgewicht, Min/Ø/Max/Gesamt-Dateigröße, Bildanzahl nach Abmessung sowie **Bildanzahl je Farbkanal nach Split und Gesamt** inklusive Direkt-Filterbutton.
-7. **Dreispachige Oberfläche (`EN` / `DE` / `FA`), Hell/Dunkel & Integrierte Doku**
+8. **Dreisprachige Oberfläche (`EN` / `DE` / `FA`), Hell/Dunkel & Integrierte Doku**
    - Vollständig übersetzte Oberfläche inklusive **Feldsichtbarkeit (`Field visibility`)**, **View-Bar-Stages (`+ Stage`)**, **Panels-Menü (`Curate` / `Analyze`)** und **Dokumentation**.
    - `(i)` in der Feldsichtbarkeit und `⚡` in der Seitenleiste öffnen direkt den passenden Abschnitt der eingebauten Dokumentation.
    - Aufgeräumter Header ohne Discord & Explore Enterprise; GitHub-Symbol verweist direkt auf dieses Repository.
