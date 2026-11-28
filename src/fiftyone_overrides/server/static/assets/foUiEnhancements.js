@@ -3995,13 +3995,11 @@ export function FoCropModalHost({ open, onClose, datasetName, sampleId, onCroppe
           return;
         }
         setInfo(b);
-        const padX = b.width >= 60 ? Math.round(b.width * 0.08) : 0;
-        const padY = b.height >= 60 ? Math.round(b.height * 0.08) : 0;
         setCrop({
-          x: padX,
-          y: padY,
-          w: Math.max(4, b.width - padX * 2),
-          h: Math.max(4, b.height - padY * 2),
+          x: 0,
+          y: 0,
+          w: Math.max(4, b.width),
+          h: Math.max(4, b.height),
         });
       })
       .catch((e) => !cancelled && setError(e?.message || "Failed to load sample."))
@@ -4280,29 +4278,32 @@ export function FoCropModalHost({ open, onClose, datasetName, sampleId, onCroppe
 
             h(
               "div",
-              {
-                ref: stageRef,
-                "data-cy": "crop-canvas-stage",
-                onPointerDown: (e) => startDrag("draw", e),
-                style: {
-                  position: "relative",
-                  width: dispW,
-                  height: dispH,
-                  userSelect: "none",
-                  touchAction: "none",
-                  borderRadius: 6,
-                  overflow: "hidden",
-                  border: `1px solid ${p.border}`,
-                  background: "#0f172a",
-                  cursor: "crosshair",
+              { style: { padding: "20px 12px 10px", display: "flex", justifyContent: "center" } },
+              h(
+                "div",
+                {
+                  ref: stageRef,
+                  "data-cy": "crop-canvas-stage",
+                  onPointerDown: (e) => startDrag("draw", e),
+                  style: {
+                    position: "relative",
+                    width: dispW,
+                    height: dispH,
+                    userSelect: "none",
+                    touchAction: "none",
+                    borderRadius: 6,
+                    overflow: "visible",
+                    border: `1px solid ${p.border}`,
+                    background: "#0f172a",
+                    cursor: "crosshair",
+                  },
                 },
-              },
-              h("img", {
-                src: `/media?filepath=${encodeURIComponent(info.filepath)}&cb=${imgNonce}`,
-                alt: "Crop target",
-                draggable: false,
-                style: { width: "100%", height: "100%", display: "block", pointerEvents: "none" },
-              }),
+                h("img", {
+                  src: `/media?filepath=${encodeURIComponent(info.filepath)}&cb=${imgNonce}`,
+                  alt: "Crop target",
+                  draggable: false,
+                  style: { width: "100%", height: "100%", display: "block", borderRadius: 5, pointerEvents: "none" },
+                }),
 
               classified.map((b) => {
                 const col =
@@ -4439,6 +4440,7 @@ export function FoCropModalHost({ open, onClose, datasetName, sampleId, onCroppe
                   })
                 )
               )
+            )
             ),
 
             h(

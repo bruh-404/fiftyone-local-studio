@@ -7,19 +7,19 @@ import {
   yl as refresherAtom,
   Td as stringSelectedValuesAtom,
   wf as filterAtom,
-} from "./classnames-BPLRyHx5.js?v=fo1221_fix23";
+} from "./classnames-BPLRyHx5.js?v=fo1221_fix24";
 import {
   o as registerComponent,
   i as PluginComponentType,
   r as Categories,
   bn as useOperatorExecutor,
-} from "./src-CMTdsiVv.js?v=fo1221_fix23";
+} from "./src-CMTdsiVv.js?v=fo1221_fix24";
 import {
   useFoLang,
   useFoThemeMode,
   getFoPalette,
   getTranslations,
-} from "./foUiEnhancements.js?v=fo1221_fix23";
+} from "./foUiEnhancements.js?v=fo1221_fix24";
 
 const React = __toESM(_react());
 const { useState, useEffect, useMemo, useCallback, createElement: h } = React;

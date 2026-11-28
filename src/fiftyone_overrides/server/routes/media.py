@@ -17,7 +17,9 @@ from starlette.responses import FileResponse, Response
 
 _MEDIA_HEADERS = {
     "Accept-Ranges": "bytes",
-    "Cache-Control": "no-store, must-revalidate",
+    "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+    "Pragma": "no-cache",
+    "Expires": "0",
     "Vary": "Origin",
     "Cross-Origin-Resource-Policy": "cross-origin",
 }

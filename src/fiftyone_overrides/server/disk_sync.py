@@ -3932,6 +3932,9 @@ def crop_dataset_sample(
     with _DISK_LOCK:
         new_w, new_h = _crop_image_file_atomic(src_path, dst_path, cx1, cy1, cx2, cy2)
 
+    if not dst_path.is_file() or dst_path.stat().st_size == 0:
+        raise RuntimeError(f"Cropped image was not persisted to disk: {dst_path}")
+
     if str(dst_path) != str(src_path):
         sample.filepath = str(dst_path)
 
@@ -3943,6 +3946,7 @@ def crop_dataset_sample(
     meta = _read_image_metadata(dst_path)
     sample.metadata = meta
     sample.save()
+    ds.save()
 
     disk_label_file = None
     if sync_enabled:

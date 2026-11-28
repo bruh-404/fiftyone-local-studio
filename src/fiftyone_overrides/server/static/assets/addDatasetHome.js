@@ -7,7 +7,7 @@ import {
   getTranslations,
   openFoDocs,
   FoLangSwitcher,
-} from "./foUiEnhancements.js?v=fo1221_fix23";
+} from "./foUiEnhancements.js?v=fo1221_fix24";
 
 const React = __toESM(_react());
 const { useState, useEffect, useCallback, createElement: h } = React;
