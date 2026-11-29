@@ -433,3 +433,46 @@ button.fo-header-icon-btn:hover {
   font-size: 0.85rem !important;
   padding: 0.25rem 0.35rem !important;
 }
+
+.fo-qf-btn--labels-on {
+  border-color: var(--fo-enh-blue-border) !important;
+  background: var(--fo-enh-blue-bg) !important;
+  color: var(--fo-enh-blue-text) !important;
+}
+
+.fo-qf-btn--labels-off {
+  border-color: var(--fo-enh-amber-border) !important;
+  background: var(--fo-enh-amber-bg) !important;
+  color: var(--fo-enh-amber-text) !important;
+}
+
+.fo-qf-btn--dup {
+  border-color: var(--fo-enh-border) !important;
+}
+
+.fo-qf-btn--dup:hover {
+  border-color: var(--fo-enh-accent-border) !important;
+  color: var(--fo-enh-accent-text) !important;
+}
+
+.fo-qf-btn--dup-active {
+  border-color: var(--fo-enh-accent-border) !important;
+  background: var(--fo-enh-accent-bg) !important;
+  color: var(--fo-enh-accent-text) !important;
+  font-weight: 800 !important;
+}
+
+.fo-qf-btn--dup-running {
+  border-color: var(--fo-enh-blue-border) !important;
+  background: var(--fo-enh-blue-bg) !important;
+  color: var(--fo-enh-blue-text) !important;
+}
+
+@keyframes foDupPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.65; }
+}
+
+.fo-dup-pulse {
+  animation: foDupPulse 1.4s ease-in-out infinite;
+}

@@ -40,16 +40,26 @@ Alle Abläufe laufen **100 % lokal** auf Ihrem Rechner – keine Bilder oder Ann
 4. **Vollbild-Ansicht im Viewer & Begrenzung von Labels innerhalb des Bildes**
    - **Automatische Vollbild-Einpassung (`Explore` & `Annotate`):** Beim Öffnen oder Wechseln von Bildern wird stets das gesamte Bild zentriert (90 % mit sauberem Rand) angezeigt – ohne abgeschnittene Ränder oder manuelles Herauszoomen.
    - **Strikte Bildgrenzen beim Annotieren:** Beim Zeichnen, Verschieben (ohne Stauchung am Rand) und Skalieren von Boxen sowie Keypoints und Polylinien bleiben alle Koordinaten strikt innerhalb von `[0, 1]` – sowohl live im Canvas als auch beim Speichern im Backend (`sample.py`).
-5. **Klassenverwaltung (`+ Klasse hinzu` / `- Klasse löschen`)**
+5. **Skalierbare Duplikat- & Ähnlichkeitssuche (`FAST` / `THINKING` / `MAX`)**
+   - Durchsucht exakt den aktuell gewählten Split/Filter (z. B. `train`, `val`) und skaliert dank lokalem SQLite-Cache (`~/.fiftyone_local_studio/`) zuverlässig auf **50.000+ Bilder**.
+   - **Drei Suchmodi mit Zeitprognose vor dem Start:**
+     - **`FAST` (Offline-Engine 1 – Methoden 1+2):** Exaktes `SHA256` + `pHash`/`dHash` + Farbsignatur per Multi-Index-Hashing.
+     - **`THINKING` (Offline-Engine 1 – Methoden 1+2+3, Empfohlen):** Ergänzt Spiegelungs-Prüfung, Farbvektor-Kandidaten sowie Stufe-3-Verifikation per `SSIM` und OpenCV `ORB`.
+     - **`MAX` (Deep-AI-Engine 2 – Methode 4 + Stufe-3-Prüfung):** 1280-D `EfficientNet-B0`-Embeddings + Kosinus-Suche + Struktur-/Farbprüfung inklusive **Hardware-/GPU- & Paket-Diagnose** und **Ein-Klick-Auto-Installer** für Windows & Linux mit Proxy-sicherer Fehlerbehandlung.
+   - **Live-Fortschrittsbalken, ETA & Ein-Klick-Rückkehr:** Nicht-blockierender Hintergrund-Scan mit Prozentanzeige, Restzeit (ETA), Abbrechen und Hintergrundmodus; zeigt gefundene Gruppen direkt nebeneinander und kehrt per erneutem Klick auf **`Duplikate`** zur vorherigen Ansicht zurück.
+6. **Globale & Einzelbild-Schaltfläche für Label-Sichtbarkeit (ohne Löschen)**
+   - **Global (`Labels: EIN / AUS`):** Blendet alle Label-Boxen und Tags im Raster und Viewer rein visuell aus oder ein – keine Labels werden gelöscht oder verändert.
+   - **Im Einzelbild-Viewer (`Explore` & `Annotate`):** Eigenes Augensymbol blendet Labels temporär nur für das geöffnete Bild um und setzt beim Schließen oder Bildwechsel automatisch auf den globalen Standard zurück.
+7. **Klassenverwaltung (`+ Klasse hinzu` / `- Klasse löschen`)**
    - Neue Klassen direkt im Schema und in `data.yaml` / COCO JSON anlegen.
    - Klassen löschen mit Vorab-Zählung in zwei sicheren Modi: **Nur Boxen entfernen (inkl. YOLO-ID-Neuzuordnung)** oder **Bilder + Labels löschen**.
-6. **Erweiterte Metadaten-Seitenleiste & Erhaltene Filterposition**
+8. **Erweiterte Metadaten-Seitenleiste & Erhaltene Filterposition**
    - **Kombinierte Bildabmessungen (`B × H`):** Mehrfachauswahl, Option **„Alle (Alle Abmessungen)“**, **„Alle löschen“** und optionaler manueller Min/Max-Bereich.
    - **Dual-Schieberegler für Dateigröße (`size_bytes`) & Farbkanäle (`num_channels`):** Interaktive Regler und Min/Max-Limits (auch bei aktivem `⚡ Query Performance`).
    - Aktive Filter und Scroll-Position bleiben beim Löschen/Bearbeiten erhalten; Anzeige **`Bild X / Y`** direkt im Viewer.
-7. **Lokale Datensatz-Analytik (`Analytics`)**
+9. **Lokale Datensatz-Analytik (`Analytics`)**
    - Split-Verhältnisse (`train / val / test`), Klassenungleichgewicht, Min/Ø/Max/Gesamt-Dateigröße, Bildanzahl nach Abmessung sowie **Bildanzahl je Farbkanal nach Split und Gesamt** inklusive Direkt-Filterbutton.
-8. **Dreisprachige Oberfläche (`EN` / `DE` / `FA`), Hell/Dunkel & Integrierte Doku**
+10. **Dreisprachige Oberfläche (`EN` / `DE` / `FA`), Hell/Dunkel & Integrierte Doku**
    - Vollständig übersetzte Oberfläche inklusive **Feldsichtbarkeit (`Field visibility`)**, **View-Bar-Stages (`+ Stage`)**, **Panels-Menü (`Curate` / `Analyze`)** und **Dokumentation**.
    - `(i)` in der Feldsichtbarkeit und `⚡` in der Seitenleiste öffnen direkt den passenden Abschnitt der eingebauten Dokumentation.
    - Aufgeräumter Header ohne Discord & Explore Enterprise; GitHub-Symbol verweist direkt auf dieses Repository.

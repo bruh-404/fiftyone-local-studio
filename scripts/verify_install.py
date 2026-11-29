@@ -46,6 +46,7 @@ def main() -> int:
         ("pymongo", "pymongo"),
         ("starlette", "starlette"),
         ("fiftyone.server.disk_sync", "disk_sync"),
+        ("fiftyone.server.duplicate_finder", "duplicate_finder"),
         ("fiftyone.server.routes.disk_dataset", "disk_dataset routes"),
     ]
     if os.name != "nt":

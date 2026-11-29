@@ -23,6 +23,14 @@ from fiftyone.server.disk_sync import (
     list_datasets_summary,
     list_directory_entries,
 )
+from fiftyone.server.duplicate_finder import (
+    cancel_duplicate_job,
+    get_duplicate_capabilities,
+    get_duplicate_job_status,
+    get_max_setup_status,
+    start_duplicate_scan_job,
+    start_max_setup_job,
+)
 
 
 class DiskDatasetFormats(HTTPEndpoint):
@@ -206,6 +214,70 @@ class DiskDatasetNumericBounds(HTTPEndpoint):
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
 
 
+class DiskDatasetDuplicateCapabilities(HTTPEndpoint):
+    @decorators.route
+    async def post(self, request: Request, data: dict) -> JSONResponse:
+        try:
+            res = await asyncio.to_thread(
+                get_duplicate_capabilities,
+                data.get("dataset", ""),
+                data.get("view") or None,
+                data.get("filters") or None,
+                data.get("saved_view_slug") or None,
+            )
+            return JSONResponse(res)
+        except ValueError as exc:
+            return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+
+
+class DiskDatasetDuplicateStart(HTTPEndpoint):
+    @decorators.route
+    async def post(self, request: Request, data: dict) -> JSONResponse:
+        try:
+            res = await asyncio.to_thread(
+                start_duplicate_scan_job,
+                data.get("dataset", ""),
+                data.get("mode", "thinking"),
+                data.get("view") or None,
+                data.get("filters") or None,
+                data.get("saved_view_slug") or None,
+            )
+            return JSONResponse(res)
+        except ValueError as exc:
+            return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+
+
+class DiskDatasetDuplicateStatus(HTTPEndpoint):
+    @decorators.route
+    async def get(self, request: Request) -> JSONResponse:
+        job_id = request.query_params.get("job_id", "")
+        res = get_duplicate_job_status(job_id)
+        return JSONResponse(res, status_code=200 if res.get("ok") else 404)
+
+
+class DiskDatasetDuplicateCancel(HTTPEndpoint):
+    @decorators.route
+    async def post(self, request: Request, data: dict) -> JSONResponse:
+        job_id = data.get("job_id", "")
+        res = cancel_duplicate_job(job_id)
+        return JSONResponse(res, status_code=200 if res.get("ok") else 404)
+
+
+class DiskDatasetDuplicateSetupMax(HTTPEndpoint):
+    @decorators.route
+    async def post(self, request: Request, data: dict) -> JSONResponse:
+        install_opencv = bool(data.get("install_opencv", False))
+        res = start_max_setup_job(install_opencv=install_opencv)
+        return JSONResponse({"ok": True, "job": res})
+
+
+class DiskDatasetDuplicateSetupMaxStatus(HTTPEndpoint):
+    @decorators.route
+    async def get(self, request: Request) -> JSONResponse:
+        res = get_max_setup_status()
+        return JSONResponse({"ok": True, "job": res})
+
+
 DiskDatasetRoutes = [
     ("/disk-dataset/formats", DiskDatasetFormats),
     ("/disk-dataset/datasets", DiskDatasetList),
@@ -215,6 +287,12 @@ DiskDatasetRoutes = [
     ("/disk-dataset/sample-info", DiskDatasetSampleInfo),
     ("/disk-dataset/crop-sample", DiskDatasetCropSample),
     ("/disk-dataset/numeric-bounds", DiskDatasetNumericBounds),
+    ("/disk-dataset/duplicates/capabilities", DiskDatasetDuplicateCapabilities),
+    ("/disk-dataset/duplicates/start", DiskDatasetDuplicateStart),
+    ("/disk-dataset/duplicates/status", DiskDatasetDuplicateStatus),
+    ("/disk-dataset/duplicates/cancel", DiskDatasetDuplicateCancel),
+    ("/disk-dataset/duplicates/setup-max", DiskDatasetDuplicateSetupMax),
+    ("/disk-dataset/duplicates/setup-max-status", DiskDatasetDuplicateSetupMaxStatus),
     ("/disk-dataset/sync-status", DiskDatasetSyncStatus),
     ("/disk-dataset/sync-apply", DiskDatasetSyncApply),
     ("/disk-dataset/browse", DiskDatasetBrowse),

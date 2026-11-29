@@ -42,19 +42,29 @@ Everything operates **100% locally** on your machine—no images, labels, or met
 4. **Full-Frame Sample Viewer & Boundary-Clamped Labeling**
    - **Full-Image Auto-Fit (`Explore` & `Annotate`):** Opening or navigating between samples (`Next` / `Prev`) always displays the entire image centered at `90%` with clean margins on all 4 sides—no clipped edges or manual mouse zoom-out required.
    - **Strict In-Bounds Annotation Clamping:** Creating, dragging, and resizing bounding boxes (plus keypoints and polylines) stay strictly inside `[0, 1]` image bounds—dragging stops cleanly at borders without shrinking boxes, and the backend (`sample.py`) also enforces `[0, 1]` bounds before saving to MongoDB and disk labels.
-5. **Class Management (`+ Add Class` / `- Delete Class`)**
+5. **Scalable Duplicate & Similar Image Finder (`FAST` / `THINKING` / `MAX`)**
+   - Scans strictly within your active section/split (e.g., `train`, `val`, or any active filter), built to scale cleanly to **50,000+ images** with a persistent local SQLite signature & embedding cache (`~/.fiftyone_local_studio/`).
+   - **Three Precision Modes + Pre-Scan Time Prediction:**
+     - **`FAST` (Offline Engine 1 — Methods 1+2):** Exact `SHA256` + `pHash`/`dHash` + compact color signature with multi-index hashing.
+     - **`THINKING` (Offline Engine 1 — Methods 1+2+3, Recommended):** Adds horizontal-flip checks, color-vector candidate recall, and Stage-3 structural `SSIM` + OpenCV `ORB` geometric verification with anchor-guarded clustering.
+     - **`MAX` (Deep AI Engine 2 — Method 4 + Stage-3 Verification):** Uses `EfficientNet-B0` (1280-D visual embeddings) + cosine search + structural/color verification; includes a live **Hardware/GPU & Package Readiness Check** (explains missing packages or CPU vs CUDA GPU) and a one-click **Auto-Install & Prepare MAX** installer for Windows & Linux with proxy-safe error handling.
+   - **Live Progress Bar, ETA & One-Click Return:** Non-blocking background job shows percentage, processed count, stage, live ETA, Cancel, and Run-in-Background; displays duplicate groups side by side with summary counts, and clicking the **Duplicates** button again immediately returns to the previous view of that section.
+6. **Global & Per-Image Label Visibility Toggle (Non-Destructive)**
+   - **Global Toggle (`Labels: ON / OFF`):** Hide or show all label overlays and tags across the entire grid and viewer with one click—strictly visual, no labels are ever deleted or modified.
+   - **Per-Image Modal Toggle (`Explore` & `Annotate`):** Dedicated eye button inside the sample viewer temporarily hides or reveals labels on the open image and automatically resets back to the global default when you exit or switch samples.
+7. **Class Management (`+ Add Class` / `- Delete Class`)**
    - Add classes directly to the annotation schema and sync to `data.yaml` / COCO categories.
    - Delete classes with live impact counts in two safe modes:
      - **Mode A (Boxes Only):** Remove boxes of that class, keep all images & other labels, and cleanly remap YOLO class IDs.
      - **Mode B (Images + Labels):** Delete all images and label files containing that class (sent to Recycle Bin when Sync is ON).
-6. **Upgraded Metadata Sidebar & Preserved Filter Position**
+8. **Upgraded Metadata Sidebar & Preserved Filter Position**
    - **Merged Multi-Select Dimensions (`W × H`):** Select one, multiple, or **`All`** image dimensions simultaneously, search sizes, click **`Clear all`**, or set manual min/max W/H ranges.
    - **File Size Dual-Thumb Slider (`size_bytes`):** Interactive byte range slider (`B / KB / MB`) + min/max numeric inputs (works even when `⚡ Query Performance` is active).
    - **Color Channels Slider & Limits (`num_channels`):** Dual-thumb channel range bar (`1 Gray`, `2`, `3 RGB`, `4 RGBA`), min/max channel limits, and active channel readout.
    - Active split/class filters and grid scroll position are preserved when editing or deleting samples, plus an **`Image X / Y`** counter overlay in the viewer.
-7. **Dataset Analytics Dashboard**
+9. **Dataset Analytics Dashboard**
    - Per-split (`train`, `val`, `test`) and overall metrics: split ratios, class balance alerts, unused class warnings, ultra-tiny box detection, file size **Min / Avg / Max / Total**, per-dimension image counts, and **per-channel image counts across splits & overall**, with one-click **`Filter`** jumps.
-8. **Full Multi-Language UI (`EN` / `DE` / `FA`), Light/Dark Themes & Built-In Docs**
+10. **Full Multi-Language UI (`EN` / `DE` / `FA`), Light/Dark Themes & Built-In Docs**
    - Instant runtime switching between **English**, **Deutsch**, and **فارسی** (RTL-aware) across header, sidebars, Analytics, View Bar stages (`+ stage`), Panels menu (`Curate` / `Analyze`), **Field Visibility** (`Selection` & `Filter rule`), dialogs, and built-in **Documentation** tab.
    - High-contrast **Light / Dark** theme styling across all buttons, modals, and badges.
    - **Direct Contextual Docs Links:** Clicking `(i)` inside **Field Visibility** or `⚡` in the sidebar jumps straight to the corresponding built-in guide section instead of leaving localhost.

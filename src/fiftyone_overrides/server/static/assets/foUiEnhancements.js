@@ -485,6 +485,15 @@ const I18N = {
       deleteBtnCount: "Delete",
       deleteBtnTitle: "Select images first to delete",
       deleteSelectedTitle: "Delete selected sample(s) (moves to Recycle Bin if Sync ON)",
+      labelsOn: "Labels: ON",
+      labelsOff: "Labels: OFF",
+      labelsOnTitle: "Labels visible globally — click to hide overlays for cleaner inspection (no labels are deleted)",
+      labelsOffTitle: "Labels hidden globally — click to show overlays again (no labels were deleted)",
+      findDuplicates: "Duplicates",
+      findDuplicatesTitle: "Find duplicate & near-duplicate images in the active section",
+      dupExitBtn: (n) => `Duplicates (${n}) · Exit`,
+      dupExitTitle: "Click to return to the normal view of this section (without duplicate filter)",
+      dupRunningBtn: (p) => `Scanning ${p}%`,
     },
       modal: {
         imageOf: (u, o) => `Image ${u} / ${o}`,
@@ -493,6 +502,83 @@ const I18N = {
         editLabels: "Edit bounding boxes & labels (Annotate)",
         doneEditing: "Done editing labels (Explore)",
         cropImage: "Crop image (auto-adjust boxes)",
+        hideLabels: "Hide labels on this image (resets when you exit)",
+        showLabels: "Show labels on this image (resets when you exit)",
+      },
+      duplicates: {
+        title: "Duplicate & Similar Image Finder",
+        subtitle: "Scans only the currently active section/filter and displays matching groups side by side.",
+        scopeCount: (n) => `${n.toLocaleString()} images in active view`,
+        cachedNote: (n) => `${n.toLocaleString()} cached`,
+        loadingCaps: "Inspecting active section & hardware capabilities...",
+        chooseMode: "Select Detection Mode",
+        recommendedBadge: "Recommended",
+        readyBadge: "Ready",
+        needsDownloadBadge: "Model Download Needed",
+        needsInstallBadge: "Setup Needed",
+        modeFastName: "FAST",
+        modeFastTag: "Quick · Offline",
+        modeFastEngine: "Engine 1 (SHA256 + pHash/dHash + Color)",
+        modeFastDesc: "Finds exact duplicates, resizes, recompressions, and slight lighting shifts in seconds.",
+        modeThinkingName: "THINKING",
+        modeThinkingTag: "Balanced · Offline",
+        modeThinkingEngine: "Engine 1 + Stage 3 (SHA256 + Multi-Hash + Flip + SSIM/ORB)",
+        modeThinkingDesc: "Adds mirrored checks plus structural SSIM and OpenCV ORB geometric verification on candidates for high precision.",
+        modeMaxName: "MAX",
+        modeMaxTag: "Deep AI · Highest Accuracy",
+        modeMaxEngine: "Engine 2 (EfficientNet-B0 1280-D Embeddings + Stage 3 Verify)",
+        modeMaxDesc: "Deep visual neural embeddings catch crops, rotations, watermarks, and tough near-duplicates across any image type.",
+        estPrefix: "Estimated time:",
+        maxPanelTitle: "MAX AI Engine Readiness & Hardware Check",
+        hwDevice: "Compute Device",
+        hwCpuOnly: "CPU Mode (No NVIDIA GPU detected — works reliably, slower than GPU)",
+        hwGpuReady: (g) => `GPU Accelerated (${g})`,
+        hwGpuNoCuda: (g) => `NVIDIA GPU detected (${g}), but PyTorch is CPU-only`,
+        hwCores: (c) => `${c} CPU cores`,
+        pkgReady: "Installed",
+        pkgMissing: "Missing",
+        weightsReady: "Cached locally (offline ready)",
+        weightsMissing: (mb) => `Not downloaded yet (~${mb} MB)`,
+        whyMaxNotReady: "MAX requires the missing items above before running.",
+        autoInstallBtn: "Auto-Install & Prepare MAX",
+        autoInstallRunning: "Preparing MAX engine...",
+        autoInstallDone: "MAX AI engine is ready!",
+        autoInstallRetry: "Retry Auto-Install",
+        autoInstallHint: "Automatically installs missing packages (Windows/Linux) and caches model weights with proxy-safe error handling.",
+        startScanBtn: "Start Duplicate Scan",
+        cancelScanBtn: "Cancel Scan",
+        minimizeBtn: "Run in Background",
+        closeBtn: "Close",
+        reScanBtn: "Re-scan / Mode",
+        exitDupBtn: "Return to Previous View",
+        scanningTitle: "Analyzing Images for Duplicates...",
+        processedOf: (d, t) => `${d.toLocaleString()} / ${t.toLocaleString()} images`,
+        etaLabel: "Est. remaining:",
+        elapsedLabel: "Elapsed:",
+        calculating: "Calculating...",
+        zeroDupTitle: "No Duplicate or Similar Images Found",
+        zeroDupDesc: (n, m) => `Scanned ${n.toLocaleString()} images in ${m.toUpperCase()} mode — every image looks unique.`,
+        bannerTitle: (dups, groups, extras) =>
+          `Found ${dups.toLocaleString()} similar images in ${groups.toLocaleString()} groups (${extras.toLocaleString()} extra duplicates)`,
+        resultHint: "Matching images are sorted side by side. Click the Duplicates button again to return to your normal view.",
+        cancelledMsg: "Scan cancelled.",
+        errorPrefix: "Error:",
+        minSamplesMsg: "At least 2 images are needed in the active view to scan for duplicates.",
+        phases: {
+          starting: "Initializing scan...",
+          loading_view: "Loading active section samples...",
+          extracting_signatures: "Reading images & computing visual signatures...",
+          exact_matching: "Checking exact byte duplicates (SHA256)...",
+          indexing_candidates: "Indexing hash & color candidates...",
+          comparing_hashes: "Comparing perceptual hashes & color similarity...",
+          verifying_pairs: "Running Stage-3 structural SSIM & ORB verification...",
+          loading_ai_model: "Loading EfficientNet-B0 neural model...",
+          extracting_ai_embeddings: "Extracting 1280-D deep visual embeddings...",
+          matching_ai_embeddings: "Searching nearest visual vectors...",
+          clustering: "Grouping duplicate clusters...",
+          cancelling: "Cancelling...",
+          done: "Completed",
+        },
       },
       crop: {
         btnLabel: "Crop",
@@ -1111,6 +1197,15 @@ const I18N = {
       deleteBtnCount: "Löschen",
       deleteBtnTitle: "Zuerst Bilder auswählen",
       deleteSelectedTitle: "Ausgewählte Bilder löschen (bei Sync EIN in den Papierkorb)",
+      labelsOn: "Labels: EIN",
+      labelsOff: "Labels: AUS",
+      labelsOnTitle: "Labels global sichtbar — klicken zum Ausblenden (es werden keine Labels gelöscht)",
+      labelsOffTitle: "Labels global ausgeblendet — klicken zum Einblenden (keine Labels wurden gelöscht)",
+      findDuplicates: "Duplikate",
+      findDuplicatesTitle: "Doppelte & sehr ähnliche Bilder im aktiven Bereich suchen",
+      dupExitBtn: (n) => `Duplikate (${n}) · Zurück`,
+      dupExitTitle: "Klicken, um zur normalen Ansicht dieses Bereichs zurückzukehren",
+      dupRunningBtn: (p) => `Scan ${p}%`,
     },
     modal: {
       imageOf: (u, o) => `Bild ${u} / ${o}`,
@@ -1119,6 +1214,83 @@ const I18N = {
       editLabels: "Boxen & Labels bearbeiten (Annotate)",
       doneEditing: "Bearbeitung beenden (Explore)",
       cropImage: "Bild zuschneiden (Boxen automatisch anpassen)",
+      hideLabels: "Labels für dieses Bild ausblenden (setzt sich beim Schließen zurück)",
+      showLabels: "Labels für dieses Bild anzeigen (setzt sich beim Schließen zurück)",
+    },
+    duplicates: {
+      title: "Duplikat- & Ähnlichkeitssuche",
+      subtitle: "Durchsucht nur den aktuell gewählten Bereich/Filter und zeigt ähnliche Gruppen nebeneinander.",
+      scopeCount: (n) => `${n.toLocaleString()} Bilder im aktiven Bereich`,
+      cachedNote: (n) => `${n.toLocaleString()} im Cache`,
+      loadingCaps: "Prüfe aktiven Bereich & Hardware-Status...",
+      chooseMode: "Suchmodus wählen",
+      recommendedBadge: "Empfohlen",
+      readyBadge: "Bereit",
+      needsDownloadBadge: "Modell-Download nötig",
+      needsInstallBadge: "Einrichtung nötig",
+      modeFastName: "FAST",
+      modeFastTag: "Schnell · Offline",
+      modeFastEngine: "Engine 1 (SHA256 + pHash/dHash + Farbe)",
+      modeFastDesc: "Findet exakte Duplikate, Skalierungen, JPEG-Neukompression und leichte Lichtänderungen in Sekunden.",
+      modeThinkingName: "THINKING",
+      modeThinkingTag: "Ausgewogen · Offline",
+      modeThinkingEngine: "Engine 1 + Stufe 3 (SHA256 + Multi-Hash + Flip + SSIM/ORB)",
+      modeThinkingDesc: "Ergänzt Spiegelungs-Prüfung sowie strukturelle SSIM- und OpenCV-ORB-Verifikation für hohe Genauigkeit.",
+      modeMaxName: "MAX",
+      modeMaxTag: "Deep AI · Maximale Präzision",
+      modeMaxEngine: "Engine 2 (EfficientNet-B0 1280-D Embeddings + Stufe-3-Prüfung)",
+      modeMaxDesc: "Tiefe visuelle Embeddings erkennen Zuschnitte, Drehungen, Wasserzeichen und schwierige Ähnlichkeiten bei jedem Bildtyp.",
+      estPrefix: "Geschätzte Dauer:",
+      maxPanelTitle: "MAX AI-Engine System- & Hardware-Prüfung",
+      hwDevice: "Recheneinheit",
+      hwCpuOnly: "CPU-Modus (Keine NVIDIA-GPU erkannt — läuft stabil, aber langsamer als GPU)",
+      hwGpuReady: (g) => `GPU-beschleunigt (${g})`,
+      hwGpuNoCuda: (g) => `NVIDIA-GPU erkannt (${g}), aber PyTorch ist CPU-only`,
+      hwCores: (c) => `${c} CPU-Kerne`,
+      pkgReady: "Installiert",
+      pkgMissing: "Fehlt",
+      weightsReady: "Lokal zwischengespeichert (Offline bereit)",
+      weightsMissing: (mb) => `Noch nicht heruntergeladen (~${mb} MB)`,
+      whyMaxNotReady: "Für MAX müssen zuerst die oben markierten Komponenten eingerichtet werden.",
+      autoInstallBtn: "MAX automatisch installieren & vorbereiten",
+      autoInstallRunning: "MAX-Engine wird vorbereitet...",
+      autoInstallDone: "MAX AI-Engine ist einsatzbereit!",
+      autoInstallRetry: "Installation wiederholen",
+      autoInstallHint: "Installiert fehlende Pakete (Windows/Linux) und lädt das Modell mit Proxy-sicherer Fehlerbehandlung.",
+      startScanBtn: "Duplikat-Scan starten",
+      cancelScanBtn: "Scan abbrechen",
+      minimizeBtn: "Im Hintergrund fortsetzen",
+      closeBtn: "Schließen",
+      reScanBtn: "Neu scannen / Modus",
+      exitDupBtn: "Zurück zur vorherigen Ansicht",
+      scanningTitle: "Bilder werden auf Duplikate geprüft...",
+      processedOf: (d, t) => `${d.toLocaleString()} / ${t.toLocaleString()} Bilder`,
+      etaLabel: "Restzeit ca.:",
+      elapsedLabel: "Vergangen:",
+      calculating: "Wird berechnet...",
+      zeroDupTitle: "Keine doppelten oder ähnlichen Bilder gefunden",
+      zeroDupDesc: (n, m) => `${n.toLocaleString()} Bilder im Modus ${m.toUpperCase()} geprüft — alle Bilder sind eindeutig.`,
+      bannerTitle: (dups, groups, extras) =>
+        `${dups.toLocaleString()} ähnliche Bilder in ${groups.toLocaleString()} Gruppen gefunden (${extras.toLocaleString()} zusätzliche Duplikate)`,
+      resultHint: "Ähnliche Bilder sind direkt nebeneinander sortiert. Klicken Sie erneut auf Duplikate, um zur normalen Ansicht zurückzukehren.",
+      cancelledMsg: "Scan abgebrochen.",
+      errorPrefix: "Fehler:",
+      minSamplesMsg: "Im aktiven Bereich werden mindestens 2 Bilder benötigt.",
+      phases: {
+        starting: "Scan wird initialisiert...",
+        loading_view: "Lade Bilder des aktiven Bereichs...",
+        extracting_signatures: "Lese Bilder & berechne visuelle Signaturen...",
+        exact_matching: "Prüfe exakte Byte-Duplikate (SHA256)...",
+        indexing_candidates: "Indiziere Hash- & Farbkandidaten...",
+        comparing_hashes: "Vergleiche perzeptuelle Hashes & Farbähnlichkeit...",
+        verifying_pairs: "Stufe-3 SSIM- & ORB-Verifikation läuft...",
+        loading_ai_model: "Lade EfficientNet-B0 KI-Modell...",
+        extracting_ai_embeddings: "Extrahiere 1280-D Deep-AI-Vektoren...",
+        matching_ai_embeddings: "Suche nächste visuelle Vektoren...",
+        clustering: "Gruppiere Duplikat-Cluster...",
+        cancelling: "Wird abgebrochen...",
+        done: "Abgeschlossen",
+      },
     },
     crop: {
       btnLabel: "Zuschneiden",
@@ -1737,6 +1909,15 @@ const I18N = {
       deleteBtnCount: "حذف",
       deleteBtnTitle: "ابتدا یک یا چند تصویر را انتخاب کنید",
       deleteSelectedTitle: "حذف تصاویر انتخاب‌شده (در صورت روشن بودن Sync به سطل زباله می‌رود)",
+      labelsOn: "لیبل‌ها: روشن",
+      labelsOff: "لیبل‌ها: خاموش",
+      labelsOnTitle: "لیبل‌ها به صورت کلی نمایش داده می‌شوند — برای مخفی کردن موقت کلیک کنید (هیچ لیبلی حذف نمی‌شود)",
+      labelsOffTitle: "لیبل‌ها به صورت کلی مخفی هستند — برای نمایش مجدد کلیک کنید (هیچ لیبلی حذف نشده است)",
+      findDuplicates: "یافتن تکراری‌ها",
+      findDuplicatesTitle: "شناسایی عکس‌های تکراری و مشابه در بخش فعلی",
+      dupExitBtn: (n) => `تکراری‌ها (${n}) · بازگشت`,
+      dupExitTitle: "برای بازگشت به حالت قبلیِ همین بخش (بدون فیلتر تکراری‌ها) کلیک کنید",
+      dupRunningBtn: (p) => `در حال بررسی ${p}%`,
     },
     modal: {
       imageOf: (u, o) => `تصویر ${u} از ${o}`,
@@ -1745,6 +1926,83 @@ const I18N = {
       editLabels: "ویرایش باکس‌ها و لیبل‌ها (Annotate)",
       doneEditing: "اتمام ویرایش لیبل‌ها (Explore)",
       cropImage: "برش تصویر (تنظیم دقیق خودکار باکس‌ها)",
+      hideLabels: "مخفی کردن موقت لیبل روی این تصویر (با خروج به حالت پیش‌فرض برمی‌گردد)",
+      showLabels: "نمایش موقت لیبل روی این تصویر (با خروج به حالت پیش‌فرض برمی‌گردد)",
+    },
+    duplicates: {
+      title: "شناسایی تصاویر تکراری و مشابه",
+      subtitle: "دقیقاً روی بخش و فیلتر فعلی اجرا می‌شود و عکس‌های مشابه هر گروه را کنار هم نمایش می‌دهد.",
+      scopeCount: (n) => `${n.toLocaleString()} تصویر در بخش فعلی`,
+      cachedNote: (n) => `${n.toLocaleString()} مورد کش‌شده`,
+      loadingCaps: "در حال بررسی بخش فعلی و سخت‌افزار سیستم...",
+      chooseMode: "انتخاب حالت جستجو",
+      recommendedBadge: "پیشنهادی",
+      readyBadge: "آماده",
+      needsDownloadBadge: "نیاز به دانلود مدل",
+      needsInstallBadge: "نیاز به نصب",
+      modeFastName: "FAST",
+      modeFastTag: "سریع · آفلاین",
+      modeFastEngine: "موتور ۱ (روش ۱ و ۲: SHA256 + pHash/dHash + رنگ)",
+      modeFastDesc: "تکراری‌های دقیق، تغییر سایز، فشرده‌سازی مجدد و تغییرات جزئی نور را با سرعت خیلی بالا پیدا می‌کند.",
+      modeThinkingName: "THINKING",
+      modeThinkingTag: "متعادل و دقیق · آفلاین",
+      modeThinkingEngine: "موتور ۱ + تأیید مرحله ۳ (روش ۱ + ۲ + ۳: Multi-Hash + Flip + SSIM/ORB)",
+      modeThinkingDesc: "علاوه بر هش و رنگ، حالت آینه‌ای و تأیید ساختاری SSIM و تطبیق نقاط ORB را روی کاندیدها اعمال می‌کند.",
+      modeMaxName: "MAX",
+      modeMaxTag: "هوش مصنوعی عمیق · بالاترین دقت",
+      modeMaxEngine: "موتور ۲ (روش ۴: امبدینگ EfficientNet-B0 با ۱۲۸۰ بُعد + تأیید مرحله ۳)",
+      modeMaxDesc: "برای هر نوع تصویری (حتی کراپ، چرخش جزئی، واترمارک و فریم‌های نزدیک) بیشترین دقت را دارد؛ زمان‌برتر است.",
+      estPrefix: "زمان تقریبی:",
+      maxPanelTitle: "بررسی وضعیت سیستم و پیش‌نیازهای موتور MAX",
+      hwDevice: "سخت‌افزار پردازش",
+      hwCpuOnly: "حالت CPU (کارت گرافیک NVIDIA شناسایی نشد — قابل اجرا ولی کندتر از GPU)",
+      hwGpuReady: (g) => `شتاب‌دهی GPU (${g})`,
+      hwGpuNoCuda: (g) => `کارت گرافیک NVIDIA شناسایی شد (${g}) اما PyTorch نسخه CPU است`,
+      hwCores: (c) => `${c} هسته CPU`,
+      pkgReady: "نصب است",
+      pkgMissing: "نصب نیست",
+      weightsReady: "در سیستم ذخیره شده (آماده آفلاین)",
+      weightsMissing: (mb) => `هنوز دانلود نشده (حدود ${mb} مگابایت)`,
+      whyMaxNotReady: "برای اجرای MAX باید موارد نصب‌نشده بالا آماده شوند.",
+      autoInstallBtn: "نصب خودکار پیش‌نیازها و آماده‌سازی MAX",
+      autoInstallRunning: "در حال نصب و آماده‌سازی MAX...",
+      autoInstallDone: "موتور هوش مصنوعی MAX آماده اجراست!",
+      autoInstallRetry: "تلاش مجدد نصب خودکار",
+      autoInstallHint: "پکیج‌های موردنیاز را روی ویندوز و لینوکس به‌صورت خودکار نصب و مدل را با مدیریت خطا ذخیره می‌کند.",
+      startScanBtn: "شروع شناسایی تکراری‌ها",
+      cancelScanBtn: "لغو عملیات",
+      minimizeBtn: "ادامه در پس‌زمینه",
+      closeBtn: "بستن",
+      reScanBtn: "اسکن مجدد / تغییر حالت",
+      exitDupBtn: "بازگشت به حالت قبل",
+      scanningTitle: "در حال پردازش و شناسایی تصاویر مشابه...",
+      processedOf: (d, t) => `${d.toLocaleString()} از ${t.toLocaleString()} تصویر`,
+      etaLabel: "زمان تقریبی باقی‌مانده:",
+      elapsedLabel: "زمان گذشته:",
+      calculating: "در حال محاسبه...",
+      zeroDupTitle: "هیچ تصویر تکراری یا مشابهی پیدا نشد",
+      zeroDupDesc: (n, m) => `تعداد ${n.toLocaleString()} تصویر در حالت ${m.toUpperCase()} بررسی شد و تمام تصاویر یکتا هستند.`,
+      bannerTitle: (dups, groups, extras) =>
+        `${dups.toLocaleString()} تصویر مشابه در ${groups.toLocaleString()} گروه شناسایی شد (${extras.toLocaleString()} تصویر اضافی)`,
+      resultHint: "تصاویر مشابه هر گروه کنار هم چیده شده‌اند. با کلیک مجدد روی دکمه «یافتن تکراری‌ها» به حالت قبلی همین بخش برمی‌گردید.",
+      cancelledMsg: "عملیات توسط کاربر لغو شد.",
+      errorPrefix: "خطا:",
+      minSamplesMsg: "برای بررسی تکراری‌ها حداقل ۲ تصویر در بخش فعلی لازم است.",
+      phases: {
+        starting: "آماده‌سازی اسکن...",
+        loading_view: "خواندن لیست تصاویر بخش فعلی...",
+        extracting_signatures: "خواندن تصاویر و استخراج امضای بصری...",
+        exact_matching: "بررسی تکراری‌های دقیق (SHA256)...",
+        indexing_candidates: "ایندکس‌گذاری کاندیدهای هش و رنگ...",
+        comparing_hashes: "مقایسه هش ادراکی و شباهت رنگی...",
+        verifying_pairs: "تأیید مرحله ۳ (ساختار SSIM و نقاط کلیدی ORB)...",
+        loading_ai_model: "بارگذاری مدل هوش مصنوعی EfficientNet-B0...",
+        extracting_ai_embeddings: "استخراج بردارهای ۱۲۸۰ بُعدی هوش مصنوعی...",
+        matching_ai_embeddings: "جستجوی نزدیک‌ترین بردارهای بصری...",
+        clustering: "گروه‌بندی تصاویر مشابه...",
+        cancelling: "در حال لغو...",
+        done: "تکمیل شد",
+      },
     },
     crop: {
       btnLabel: "برش تصویر",
@@ -5360,5 +5618,959 @@ export function FoSidebarBytesFilter({ datasetName, value, bounds, color, onChan
         },
         su.resetBtn
       )
+  );
+}
+
+
+function _formatDurationHuman(sec, lang) {
+  if (sec == null || !Number.isFinite(sec) || sec < 0) return "";
+  const s = Math.max(1, Math.round(sec));
+  if (s < 60) {
+    if (lang === "fa") return `${s} ثانیه`;
+    if (lang === "de") return `${s} Sek.`;
+    return `${s}s`;
+  }
+  const mins = Math.floor(s / 60);
+  const remS = s % 60;
+  if (mins < 60) {
+    if (lang === "fa") return remS > 0 ? `${mins} دقیقه و ${remS} ثانیه` : `${mins} دقیقه`;
+    if (lang === "de") return remS > 0 ? `${mins} Min. ${remS} Sek.` : `${mins} Min.`;
+    return remS > 0 ? `${mins}m ${remS}s` : `${mins}m`;
+  }
+  const hrs = Math.floor(mins / 60);
+  const remM = mins % 60;
+  if (lang === "fa") return remM > 0 ? `${hrs} ساعت و ${remM} دقیقه` : `${hrs} ساعت`;
+  if (lang === "de") return remM > 0 ? `${hrs} Std. ${remM} Min.` : `${hrs} Std.`;
+  return remM > 0 ? `${hrs}h ${remM}m` : `${hrs}h`;
+}
+
+function _stripDupStage(stages) {
+  if (!Array.isArray(stages)) return null;
+  const cleaned = stages.filter((st) => st?._uuid !== "fo_dup_filter_stage");
+  return cleaned.length > 0 ? cleaned : null;
+}
+
+export function FoDuplicateResultBanner({ dupResult, onReopen, onExit }) {
+  const [lang] = useFoLang();
+  const mode = useFoThemeMode();
+  const p = getFoPalette(mode);
+  const tr = getTranslations(lang);
+  const d = tr.duplicates;
+  if (!dupResult || !dupResult.duplicate_sample_count) return null;
+
+  return h(
+    "div",
+    {
+      dir: tr.dir,
+      "data-cy": "dup-result-banner",
+      style: {
+        width: "100%",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        flexWrap: "wrap",
+        gap: 10,
+        padding: "7px 12px",
+        borderRadius: 8,
+        border: `1px solid ${p.accentBorder}`,
+        background: p.accentBg,
+        color: p.text,
+        fontSize: 12.5,
+        fontFamily: lang === "fa" ? "Tahoma, Vazirmatn, sans-serif" : "inherit",
+      },
+    },
+    h(
+      "div",
+      { style: { display: "flex", flexDirection: "column", gap: 2 } },
+      h(
+        "div",
+        { style: { fontWeight: 800, color: p.accentText, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" } },
+        h("span", null, d.bannerTitle(dupResult.duplicate_sample_count, dupResult.group_count, dupResult.extra_duplicate_count)),
+        h(
+          "span",
+          {
+            style: {
+              fontSize: 10.5,
+              fontWeight: 700,
+              padding: "1px 7px",
+              borderRadius: 99,
+              border: `1px solid ${p.accentBorder}`,
+              background: p.cardBg,
+              color: p.accentText,
+            },
+          },
+          String(dupResult.mode || "thinking").toUpperCase()
+        )
+      ),
+      h("div", { style: { fontSize: 11.5, color: p.textMuted } }, d.resultHint)
+    ),
+    h(
+      "div",
+      { style: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" } },
+      h(
+        "button",
+        {
+          type: "button",
+          "data-cy": "dup-banner-rescan",
+          onClick: onReopen,
+          style: {
+            padding: "5px 10px",
+            borderRadius: 6,
+            border: `1px solid ${p.border}`,
+            background: p.cardBg,
+            color: p.text,
+            fontSize: 11.5,
+            fontWeight: 700,
+            cursor: "pointer",
+          },
+        },
+        d.reScanBtn
+      ),
+      h(
+        "button",
+        {
+          type: "button",
+          "data-cy": "dup-banner-exit",
+          onClick: onExit,
+          style: {
+            padding: "5px 11px",
+            borderRadius: 6,
+            border: `1px solid ${p.accentBorder}`,
+            background: p.accent,
+            color: "#ffffff",
+            fontSize: 11.5,
+            fontWeight: 700,
+            cursor: "pointer",
+          },
+        },
+        d.exitDupBtn
+      )
+    )
+  );
+}
+
+export function FoDuplicateModalHost({
+  open,
+  onClose,
+  datasetName,
+  viewStages,
+  filters,
+  savedViewSlug,
+  activeJob,
+  onJobChange,
+  onAppliedResult,
+}) {
+  const [lang] = useFoLang();
+  const themeMode = useFoThemeMode();
+  const p = getFoPalette(themeMode);
+  const tr = getTranslations(lang);
+  const d = tr.duplicates;
+
+  const [selectedMode, setSelectedMode] = useState("thinking");
+  const [caps, setCaps] = useState(null);
+  const [capsLoading, setCapsLoading] = useState(false);
+  const [capsError, setCapsError] = useState(null);
+  const [setupJob, setSetupJob] = useState(null);
+  const [zeroDupInfo, setZeroDupInfo] = useState(null);
+
+  const loadCapabilities = useCallback(() => {
+    if (!datasetName) return;
+    setCapsLoading(true);
+    setCapsError(null);
+    const body = {
+      dataset: datasetName,
+      view: _stripDupStage(viewStages),
+      filters: filters || null,
+      saved_view_slug: savedViewSlug || null,
+    };
+    fetch("/disk-dataset/duplicates/capabilities", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (!data || data.ok === false) {
+          setCapsError(data?.error || "Failed to inspect capabilities");
+          return;
+        }
+        setCaps(data);
+        if (data.setup_job && data.setup_job.status === "running") {
+          setSetupJob(data.setup_job);
+        }
+      })
+      .catch((err) => setCapsError(String(err)))
+      .finally(() => setCapsLoading(false));
+  }, [datasetName, viewStages, filters, savedViewSlug]);
+
+  useEffect(() => {
+    if (!open) return;
+    setZeroDupInfo(null);
+    loadCapabilities();
+  }, [open, loadCapabilities]);
+
+  useEffect(() => {
+    if (!setupJob || setupJob.status !== "running") return;
+    let alive = true;
+    const timer = setInterval(() => {
+      fetch("/disk-dataset/duplicates/setup-max-status")
+        .then((r) => r.json())
+        .then((data) => {
+          if (!alive || !data?.job) return;
+          setSetupJob(data.job);
+          if (data.job.status === "completed") {
+            loadCapabilities();
+          }
+        })
+        .catch(() => {});
+    }, 900);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [setupJob?.status, loadCapabilities]);
+
+  useEffect(() => {
+    if (!activeJob || !activeJob.job_id || activeJob.status !== "running") return;
+    let alive = true;
+    const timer = setInterval(() => {
+      fetch(`/disk-dataset/duplicates/status?job_id=${encodeURIComponent(activeJob.job_id)}`)
+        .then((r) => r.json())
+        .then((data) => {
+          if (!alive || !data || data.ok === false) return;
+          onJobChange(data);
+          if (data.status === "completed" && data.result) {
+            if (data.result.duplicate_sample_count > 0) {
+              onAppliedResult(data.result);
+              onClose();
+            } else {
+              setZeroDupInfo(data.result);
+            }
+          }
+        })
+        .catch(() => {});
+    }, 350);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [activeJob?.job_id, activeJob?.status, onJobChange, onAppliedResult, onClose]);
+
+  const handleStartScan = () => {
+    if (!datasetName) return;
+    setZeroDupInfo(null);
+    const body = {
+      dataset: datasetName,
+      mode: selectedMode,
+      view: _stripDupStage(viewStages),
+      filters: filters || null,
+      saved_view_slug: savedViewSlug || null,
+    };
+    fetch("/disk-dataset/duplicates/start", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (!data || data.ok === false) {
+          onJobChange({ status: "failed", error: data?.error || "Failed to start scan" });
+          return;
+        }
+        onJobChange(data);
+      })
+      .catch((err) => onJobChange({ status: "failed", error: String(err) }));
+  };
+
+  const handleCancelScan = () => {
+    if (!activeJob?.job_id) return;
+    fetch("/disk-dataset/duplicates/cancel", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ job_id: activeJob.job_id }),
+    }).catch(() => {});
+  };
+
+  const handleSetupMax = () => {
+    fetch("/disk-dataset/duplicates/setup-max", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ install_opencv: !caps?.packages?.cv2 }),
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (data?.job) setSetupJob(data.job);
+      })
+      .catch((err) => setSetupJob({ status: "failed", error: String(err) }));
+  };
+
+  if (!open) return null;
+
+  const isRunning = activeJob?.status === "running";
+  const sampleCount = caps?.sample_count ?? 0;
+  const maxEngine = caps?.max_engine || {};
+  const hw = caps?.hardware || {};
+  const pkgs = caps?.packages || {};
+  const ests = caps?.estimates || {};
+
+  const modeCards = [
+    {
+      id: "fast",
+      name: d.modeFastName,
+      tag: d.modeFastTag,
+      engine: d.modeFastEngine,
+      desc: d.modeFastDesc,
+      est: ests.fast,
+      badge: d.readyBadge,
+      badgeTone: "green",
+      recommended: false,
+    },
+    {
+      id: "thinking",
+      name: d.modeThinkingName,
+      tag: d.modeThinkingTag,
+      engine: d.modeThinkingEngine,
+      desc: d.modeThinkingDesc,
+      est: ests.thinking,
+      badge: d.recommendedBadge,
+      badgeTone: "blue",
+      recommended: true,
+    },
+    {
+      id: "max",
+      name: d.modeMaxName,
+      tag: d.modeMaxTag,
+      engine: d.modeMaxEngine,
+      desc: d.modeMaxDesc,
+      est: ests.max,
+      badge: maxEngine.ready
+        ? d.readyBadge
+        : maxEngine.can_run
+        ? d.needsDownloadBadge
+        : d.needsInstallBadge,
+      badgeTone: maxEngine.ready ? "green" : maxEngine.can_run ? "amber" : "red",
+      recommended: false,
+    },
+  ];
+
+  const canStart =
+    !isRunning &&
+    !capsLoading &&
+    sampleCount >= 2 &&
+    (selectedMode !== "max" || Boolean(maxEngine.can_run)) &&
+    setupJob?.status !== "running";
+
+  const pct = Math.max(0, Math.min(100, Math.round(activeJob?.progress || 0)));
+  const phaseLabel =
+    d.phases?.[activeJob?.phase] || activeJob?.phase || d.phases.starting;
+
+  const toneStyle = (tone) => {
+    if (tone === "green") return { bg: p.greenBg, bd: p.greenBorder, fg: p.greenText };
+    if (tone === "blue") return { bg: p.blueBg, bd: p.blueBorder, fg: p.blueText };
+    if (tone === "amber") return { bg: p.amberBg, bd: p.amberBorder, fg: p.amberText };
+    return { bg: p.redBg, bd: p.redBorder, fg: p.redText };
+  };
+
+  return h(
+    "div",
+    {
+      "data-cy": "dup-modal-backdrop",
+      onClick: (ev) => {
+        if (ev.target === ev.currentTarget && !isRunning) onClose();
+      },
+      style: {
+        position: "fixed",
+        inset: 0,
+        zIndex: 99999,
+        background: "rgba(0,0,0,0.62)",
+        backdropFilter: "blur(3px)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 16,
+      },
+    },
+    h(
+      "div",
+      {
+        dir: tr.dir,
+        "data-cy": "dup-modal-dialog",
+        onClick: (ev) => ev.stopPropagation(),
+        style: {
+          width: "min(760px, 96vw)",
+          maxHeight: "90vh",
+          overflowY: "auto",
+          borderRadius: 14,
+          border: `1px solid ${p.border}`,
+          background: p.cardBg,
+          color: p.text,
+          boxShadow: p.shadow,
+          padding: "18px 20px",
+          display: "flex",
+          flexDirection: "column",
+          gap: 14,
+          fontFamily: lang === "fa" ? "Tahoma, Vazirmatn, sans-serif" : "inherit",
+        },
+      },
+      h(
+        "div",
+        { style: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 } },
+        h(
+          "div",
+          { style: { display: "flex", flexDirection: "column", gap: 4 } },
+          h("div", { style: { fontSize: 17, fontWeight: 800 } }, d.title),
+          h("div", { style: { fontSize: 12.5, color: p.textMuted } }, d.subtitle)
+        ),
+        !isRunning &&
+          h(
+            "button",
+            {
+              type: "button",
+              "data-cy": "dup-modal-close",
+              onClick: onClose,
+              style: {
+                width: 30,
+                height: 30,
+                borderRadius: 8,
+                border: `1px solid ${p.border}`,
+                background: p.cardAlt,
+                color: p.text,
+                fontSize: 16,
+                fontWeight: 700,
+                cursor: "pointer",
+                flexShrink: 0,
+              },
+            },
+            "×"
+          )
+      ),
+      capsLoading &&
+        h(
+          "div",
+          {
+            style: {
+              padding: "12px 14px",
+              borderRadius: 10,
+              border: `1px solid ${p.borderSoft}`,
+              background: p.cardAlt,
+              fontSize: 13,
+              color: p.textMuted,
+            },
+          },
+          d.loadingCaps
+        ),
+      capsError &&
+        h(
+          "div",
+          {
+            style: {
+              padding: "10px 12px",
+              borderRadius: 8,
+              border: `1px solid ${p.redBorder}`,
+              background: p.redBg,
+              color: p.redText,
+              fontSize: 12.5,
+            },
+          },
+          `${d.errorPrefix} ${capsError}`
+        ),
+      caps &&
+        h(
+          "div",
+          { style: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" } },
+          h(
+            "span",
+            {
+              "data-cy": "dup-scope-badge",
+              style: {
+                padding: "4px 10px",
+                borderRadius: 99,
+                border: `1px solid ${p.blueBorder}`,
+                background: p.blueBg,
+                color: p.blueText,
+                fontSize: 12,
+                fontWeight: 700,
+              },
+            },
+            d.scopeCount(sampleCount)
+          ),
+          (selectedMode === "max" ? caps.cached_max_count : caps.cached_fast_count) > 0 &&
+            h(
+              "span",
+              {
+                style: {
+                  padding: "4px 10px",
+                  borderRadius: 99,
+                  border: `1px solid ${p.greenBorder}`,
+                  background: p.greenBg,
+                  color: p.greenText,
+                  fontSize: 12,
+                  fontWeight: 700,
+                },
+              },
+              d.cachedNote(selectedMode === "max" ? caps.cached_max_count : caps.cached_fast_count)
+            ),
+          h(
+            "span",
+            {
+              style: {
+                padding: "4px 10px",
+                borderRadius: 99,
+                border: `1px solid ${p.border}`,
+                background: p.cardAlt,
+                color: p.textMuted,
+                fontSize: 11.5,
+                fontWeight: 600,
+              },
+            },
+            `${hw.cuda_available ? hw.gpu_name : d.hwCores(hw.cpu_cores || 4)}`
+          )
+        ),
+      !isRunning &&
+        h(
+          "div",
+          { style: { display: "flex", flexDirection: "column", gap: 10 } },
+          h("div", { style: { fontSize: 13, fontWeight: 700, color: p.textMuted } }, d.chooseMode),
+          h(
+            "div",
+            {
+              style: {
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+                gap: 10,
+              },
+            },
+            modeCards.map((mc) => {
+              const active = selectedMode === mc.id;
+              const ts = toneStyle(mc.badgeTone);
+              return h(
+                "button",
+                {
+                  key: mc.id,
+                  type: "button",
+                  "data-cy": `dup-mode-${mc.id}`,
+                  onClick: () => setSelectedMode(mc.id),
+                  style: {
+                    textAlign: "start",
+                    padding: "12px 13px",
+                    borderRadius: 11,
+                    border: active ? `2px solid ${p.accent}` : `1px solid ${p.border}`,
+                    background: active ? p.accentBg : p.cardAlt,
+                    color: p.text,
+                    cursor: "pointer",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 6,
+                    transition: "border-color 0.15s ease, background 0.15s ease",
+                  },
+                },
+                h(
+                  "div",
+                  { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 } },
+                  h("span", { style: { fontSize: 15, fontWeight: 900, letterSpacing: "0.02em" } }, mc.name),
+                  h(
+                    "span",
+                    {
+                      style: {
+                        fontSize: 10.5,
+                        fontWeight: 700,
+                        padding: "2px 7px",
+                        borderRadius: 99,
+                        border: `1px solid ${ts.bd}`,
+                        background: ts.bg,
+                        color: ts.fg,
+                      },
+                    },
+                    mc.badge
+                  )
+                ),
+                h("div", { style: { fontSize: 11.5, fontWeight: 700, color: p.accentText } }, mc.tag),
+                h("div", { style: { fontSize: 11, color: p.textSubtle } }, mc.engine),
+                h("div", { style: { fontSize: 12, color: p.textMuted, lineHeight: 1.45 } }, mc.desc),
+                mc.est &&
+                  h(
+                    "div",
+                    {
+                      "data-cy": `dup-est-${mc.id}`,
+                      style: {
+                        marginTop: "auto",
+                        paddingTop: 6,
+                        borderTop: `1px dashed ${p.border}`,
+                        fontSize: 12,
+                        fontWeight: 800,
+                        color: p.text,
+                      },
+                    },
+                    `${d.estPrefix} ~${_formatDurationHuman(mc.est.est_sec, lang)}`
+                  )
+              );
+            })
+          )
+        ),
+      !isRunning &&
+        selectedMode === "max" &&
+        caps &&
+        h(
+          "div",
+          {
+            "data-cy": "dup-max-diagnostics",
+            style: {
+              padding: "12px 14px",
+              borderRadius: 10,
+              border: `1px solid ${maxEngine.ready ? p.greenBorder : p.amberBorder}`,
+              background: maxEngine.ready ? p.greenBg : p.amberBg,
+              display: "flex",
+              flexDirection: "column",
+              gap: 8,
+              fontSize: 12,
+            },
+          },
+          h("div", { style: { fontWeight: 800, fontSize: 13 } }, d.maxPanelTitle),
+          h(
+            "div",
+            { style: { color: p.text } },
+            `${d.hwDevice}: `,
+            h(
+              "strong",
+              null,
+              hw.cuda_available
+                ? d.hwGpuReady(hw.gpu_name || "CUDA")
+                : hw.has_nvidia_gpu
+                ? d.hwGpuNoCuda(hw.gpu_name || "NVIDIA")
+                : d.hwCpuOnly
+            )
+          ),
+          h(
+            "div",
+            { style: { display: "flex", flexWrap: "wrap", gap: 6 } },
+            [
+              { label: "PyTorch", ok: Boolean(pkgs.torch), info: pkgs.torch || d.pkgMissing },
+              { label: "TorchVision", ok: Boolean(pkgs.torchvision), info: pkgs.torchvision || d.pkgMissing },
+              { label: "OpenCV", ok: Boolean(pkgs.cv2), info: pkgs.cv2 || d.pkgMissing },
+              {
+                label: maxEngine.model_name || "EfficientNet-B0",
+                ok: Boolean(maxEngine.weights_cached),
+                info: maxEngine.weights_cached
+                  ? d.weightsReady
+                  : d.weightsMissing(maxEngine.model_size_mb || 20.5),
+              },
+            ].map((item) =>
+              h(
+                "span",
+                {
+                  key: item.label,
+                  style: {
+                    padding: "3px 8px",
+                    borderRadius: 6,
+                    border: `1px solid ${item.ok ? p.greenBorder : p.redBorder}`,
+                    background: p.cardBg,
+                    color: item.ok ? p.greenText : p.redText,
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                  },
+                },
+                `${item.ok ? "✓" : "✗"} ${item.label}: ${item.info}`
+              )
+            )
+          ),
+          !maxEngine.ready &&
+            h(
+              "div",
+              { style: { display: "flex", flexDirection: "column", gap: 8, marginTop: 2 } },
+              !maxEngine.can_run && h("div", { style: { color: p.redText, fontWeight: 700 } }, d.whyMaxNotReady),
+              h("div", { style: { fontSize: 11.5, color: p.textMuted } }, d.autoInstallHint),
+              setupJob?.status === "running"
+                ? h(
+                    "div",
+                    { style: { display: "flex", flexDirection: "column", gap: 6 } },
+                    h(
+                      "div",
+                      { style: { fontWeight: 700, color: p.blueText } },
+                      `${d.autoInstallRunning} (${Math.round(setupJob.progress || 0)}%) — ${setupJob.message || ""}`
+                    ),
+                    h(
+                      "div",
+                      { style: { width: "100%", height: 8, borderRadius: 99, background: p.trackBg, overflow: "hidden" } },
+                      h("div", {
+                        style: {
+                          width: `${Math.max(4, Math.min(100, setupJob.progress || 0))}%`,
+                          height: "100%",
+                          background: p.blue,
+                          transition: "width 0.3s ease",
+                        },
+                      })
+                    )
+                  )
+                : h(
+                    "div",
+                    { style: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" } },
+                    h(
+                      "button",
+                      {
+                        type: "button",
+                        "data-cy": "dup-setup-max-btn",
+                        onClick: handleSetupMax,
+                        style: {
+                          padding: "7px 13px",
+                          borderRadius: 8,
+                          border: `1px solid ${p.blueBorder}`,
+                          background: p.blue,
+                          color: "#ffffff",
+                          fontSize: 12,
+                          fontWeight: 700,
+                          cursor: "pointer",
+                        },
+                      },
+                      setupJob?.status === "failed" ? d.autoInstallRetry : d.autoInstallBtn
+                    ),
+                    setupJob?.status === "completed" &&
+                      h("span", { style: { color: p.greenText, fontWeight: 700 } }, d.autoInstallDone)
+                  ),
+              setupJob?.status === "failed" &&
+                setupJob.error &&
+                h(
+                  "pre",
+                  {
+                    style: {
+                      margin: 0,
+                      padding: 8,
+                      borderRadius: 6,
+                      background: p.cardBg,
+                      border: `1px solid ${p.redBorder}`,
+                      color: p.redText,
+                      fontSize: 11,
+                      whiteSpace: "pre-wrap",
+                      maxHeight: 110,
+                      overflowY: "auto",
+                    },
+                  },
+                  setupJob.error
+                )
+            )
+        ),
+      isRunning &&
+        h(
+          "div",
+          {
+            "data-cy": "dup-progress-panel",
+            style: {
+              padding: "16px",
+              borderRadius: 12,
+              border: `1px solid ${p.blueBorder}`,
+              background: p.cardAlt,
+              display: "flex",
+              flexDirection: "column",
+              gap: 10,
+            },
+          },
+          h(
+            "div",
+            { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 } },
+            h("div", { style: { fontSize: 14, fontWeight: 800, color: p.blueText } }, d.scanningTitle),
+            h("div", { "data-cy": "dup-progress-pct", style: { fontSize: 16, fontWeight: 900 } }, `${pct}%`)
+          ),
+          h(
+            "div",
+            { style: { width: "100%", height: 12, borderRadius: 99, background: p.trackBg, overflow: "hidden" } },
+            h("div", {
+              className: "fo-dup-pulse",
+              style: {
+                width: `${Math.max(3, pct)}%`,
+                height: "100%",
+                borderRadius: 99,
+                background: `linear-gradient(90deg, ${p.blue}, ${p.accent})`,
+                transition: "width 0.25s ease",
+              },
+            })
+          ),
+          h(
+            "div",
+            { style: { display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8, fontSize: 12 } },
+            h("span", { style: { fontWeight: 700, color: p.text } }, phaseLabel),
+            activeJob?.total > 0 &&
+              h("span", { style: { color: p.textMuted } }, d.processedOf(activeJob.processed || 0, activeJob.total))
+          ),
+          h(
+            "div",
+            { style: { display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8, fontSize: 12, color: p.textMuted } },
+            h(
+              "span",
+              { "data-cy": "dup-progress-eta" },
+              `${d.etaLabel} `,
+              h(
+                "strong",
+                { style: { color: p.text } },
+                activeJob?.eta_sec != null ? _formatDurationHuman(activeJob.eta_sec, lang) : d.calculating
+              )
+            ),
+            h(
+              "span",
+              null,
+              `${d.elapsedLabel} `,
+              h("strong", { style: { color: p.text } }, _formatDurationHuman(activeJob?.elapsed_sec || 0, lang))
+            )
+          )
+        ),
+      !isRunning &&
+        activeJob?.status === "failed" &&
+        activeJob.error &&
+        h(
+          "div",
+          {
+            style: {
+              padding: "10px 12px",
+              borderRadius: 8,
+              border: `1px solid ${p.redBorder}`,
+              background: p.redBg,
+              color: p.redText,
+              fontSize: 12.5,
+            },
+          },
+          `${d.errorPrefix} ${activeJob.error}`
+        ),
+      !isRunning &&
+        activeJob?.status === "cancelled" &&
+        h(
+          "div",
+          {
+            style: {
+              padding: "10px 12px",
+              borderRadius: 8,
+              border: `1px solid ${p.amberBorder}`,
+              background: p.amberBg,
+              color: p.amberText,
+              fontSize: 12.5,
+              fontWeight: 700,
+            },
+          },
+          d.cancelledMsg
+        ),
+      !isRunning &&
+        zeroDupInfo &&
+        h(
+          "div",
+          {
+            "data-cy": "dup-zero-result",
+            style: {
+              padding: "12px 14px",
+              borderRadius: 10,
+              border: `1px solid ${p.greenBorder}`,
+              background: p.greenBg,
+              color: p.greenText,
+              display: "flex",
+              flexDirection: "column",
+              gap: 3,
+            },
+          },
+          h("div", { style: { fontWeight: 800, fontSize: 13.5 } }, d.zeroDupTitle),
+          h("div", { style: { fontSize: 12 } }, d.zeroDupDesc(zeroDupInfo.sample_count || sampleCount, zeroDupInfo.mode || selectedMode))
+        ),
+      !isRunning &&
+        caps &&
+        sampleCount < 2 &&
+        h(
+          "div",
+          {
+            style: {
+              padding: "10px 12px",
+              borderRadius: 8,
+              border: `1px solid ${p.amberBorder}`,
+              background: p.amberBg,
+              color: p.amberText,
+              fontSize: 12.5,
+            },
+          },
+          d.minSamplesMsg
+        ),
+      h(
+        "div",
+        { style: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8, flexWrap: "wrap", paddingTop: 4 } },
+        isRunning
+          ? [
+              h(
+                "button",
+                {
+                  key: "min",
+                  type: "button",
+                  onClick: onClose,
+                  style: {
+                    padding: "8px 13px",
+                    borderRadius: 8,
+                    border: `1px solid ${p.border}`,
+                    background: p.cardAlt,
+                    color: p.text,
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  },
+                },
+                d.minimizeBtn
+              ),
+              h(
+                "button",
+                {
+                  key: "cancel",
+                  type: "button",
+                  "data-cy": "dup-cancel-btn",
+                  onClick: handleCancelScan,
+                  style: {
+                    padding: "8px 14px",
+                    borderRadius: 8,
+                    border: `1px solid ${p.redBorder}`,
+                    background: p.red,
+                    color: "#ffffff",
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  },
+                },
+                d.cancelScanBtn
+              ),
+            ]
+          : [
+              h(
+                "button",
+                {
+                  key: "close",
+                  type: "button",
+                  onClick: onClose,
+                  style: {
+                    padding: "8px 14px",
+                    borderRadius: 8,
+                    border: `1px solid ${p.border}`,
+                    background: p.cardAlt,
+                    color: p.text,
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  },
+                },
+                d.closeBtn
+              ),
+              h(
+                "button",
+                {
+                  key: "start",
+                  type: "button",
+                  "data-cy": "dup-start-btn",
+                  disabled: !canStart,
+                  onClick: handleStartScan,
+                  style: {
+                    padding: "8px 18px",
+                    borderRadius: 8,
+                    border: `1px solid ${canStart ? p.accentBorder : p.border}`,
+                    background: canStart ? p.accent : p.cardAlt,
+                    color: canStart ? "#ffffff" : p.textSubtle,
+                    fontSize: 13,
+                    fontWeight: 800,
+                    cursor: canStart ? "pointer" : "not-allowed",
+                    opacity: canStart ? 1 : 0.65,
+                  },
+                },
+                d.startScanBtn
+              ),
+            ]
+      )
+    )
   );
 }
