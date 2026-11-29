@@ -1074,23 +1074,52 @@ const I18N = {
         {
           id: "viewer",
           priority: "Priority 7 · Viewing, Editing & Cropping",
-          title: "7. Opening an Image, Editing Boxes (Annotate), Smart Cropping & Counter",
+          title: "7. Full-Frame Viewer, Boundary-Clamped Boxes, Smart Cropping & Counter",
           summary:
-            "Click any image to open the full viewer with 'Image X / Y' counter, edit bounding boxes, or crop the image cleanly without breaking label coordinates.",
+            "Click any image to open the full viewer with 90% full-image auto-fit, 'Image X / Y' counter, strict in-bounds labeling, and pixel-accurate cropping.",
           bullets: [
-            "Step 1 — Open Image: Click any thumbnail in the grid; bottom-left shows 'Image X / Y' within your active filters.",
+            "Step 1 — Open Image (Auto-Fit): Click any thumbnail in the grid; every opened or stepped image fits cleanly at 90% centered with margins in both Explore and Annotate (no mouse zoom-out needed), with 'Image X / Y' shown bottom-left.",
             "Step 2 — Enter Edit Mode: Click the orange Pencil button (top-right of image) or switch the right sidebar tab from 'Explore' to 'Annotate'.",
-            "Step 3 — Draw / Edit Boxes: Click & drag on the image to draw a new bounding box, click any existing box to move/resize handles, change its class in the right panel dropdown, or press Delete/Backspace to remove a box.",
-            "Step 4 — Crop Image (Crop icon next to Pencil): Draw a crop rectangle or enter pixel coordinates (X, Y, W, H). Remaining boxes are recomputed accurately, any box falling completely outside auto-deletes with an instant notification toast, and any partially cut box pauses to ask whether to Keep (fitted to crop) or Delete it.",
-            "Step 5 — Save & Instant Refresh: Edited or cropped images and updated dimensions/boxes refresh immediately inside the open viewer—and overwrite the disk image & label file when Sync is ON (or keep disk untouched when Sync is OFF).",
+            "Step 3 — Draw / Edit Boxes (Clamped Inside Image): Click & drag to draw boxes or move/resize handles—all boxes, keypoints, and polylines stay strictly inside [0, 1] image bounds without shrinking at edges (enforced both on canvas and backend save).",
+            "Step 4 — Crop Image (Crop icon next to Pencil): Opens in Full mode (0, 0, W, H) with all 8 handles clearly visible. Drag handles or type pixel coordinates (X, Y, W, H). Remaining boxes are recomputed accurately, outside boxes auto-delete with a toast, and partial-cut boxes ask Keep or Delete.",
+            "Step 5 — Save & Persistent Refresh: Edited or cropped images and updated dimensions/boxes refresh immediately inside the viewer and stay up-to-date across app restarts (with persistent cache-busting and no-store headers).",
           ],
           tip: "Tip: Use Left/Right arrow keys in the opened viewer to step smoothly from image to image while keeping your filters.",
           diagram: "viewer",
         },
         {
+          id: "label_toggle",
+          priority: "Priority 8 · Clean Visual Inspection",
+          title: "8. Global & Per-Image Label Visibility Toggle (Non-Destructive)",
+          summary:
+            "Hide or show drawn bounding boxes and tags anytime to inspect clean images underneath—strictly visual, no labels are ever deleted or modified.",
+          bullets: [
+            "Global Toggle ('Labels: ON / OFF' in Top Bar): One click hides or shows all label overlays and tags across every image in the grid and viewer simultaneously.",
+            "Per-Image Toggle (Eye Icon Inside Modal): When viewing an image in Explore or Annotate, click the Eye button beside the Crop button to temporarily hide or reveal labels ONLY on that open image.",
+            "Auto-Reset on Exit: Leaving the opened image (closing the modal or stepping to Next/Prev image) automatically resets that image back to your current Global default.",
+          ],
+          tip: "Tip: If Global Labels is OFF, you can still click the Eye button inside an open image to peek at its labels temporarily—closing it returns to Global OFF.",
+          diagram: "label_toggle",
+        },
+        {
+          id: "duplicates",
+          priority: "Priority 9 · Duplicate & Near-Duplicate Detection",
+          title: "9. Duplicate & Similar Image Finder (FAST / THINKING / MAX)",
+          summary:
+            "Scan only the currently selected section/split (e.g. train or val) up to 50,000+ images, view matching groups side by side, and return to your previous view in one click.",
+          bullets: [
+            "Active Section Scoping & Caching: Select a split (like train) or any filter first, then click 'Duplicates'. Results are cached locally in SQLite so repeat scans are near-instant.",
+            "Three Precision Modes + Pre-Scan Time Prediction: Before starting, compare predicted durations across FAST (offline SHA256 + pHash/dHash + Color), THINKING (recommended offline mode adding Flip + Stage-3 SSIM & OpenCV ORB verification), and MAX (Deep AI EfficientNet-B0 1280-D embeddings + Stage-3 verification).",
+            "MAX Hardware Check & Auto-Installer: Selecting MAX checks CPU cores, NVIDIA GPU/CUDA status, PyTorch/TorchVision/OpenCV, and model weights (~20.5 MB), explains what is missing, and offers one-click Auto-Install for Windows & Linux with proxy-safe error handling.",
+            "Live Progress Bar, ETA & One-Click Exit: Runs in the background without freezing the UI, displaying progress %, processed count, live ETA, Cancel, and Run-in-Background. Matching groups appear side by side with exact counts—click the 'Duplicates · Exit' button again to return cleanly to your previous view.",
+          ],
+          tip: "Tip: Start with THINKING for fast, offline high precision; switch to MAX when hunting heavily cropped, watermarked, or tough visual duplicates.",
+          diagram: "duplicates",
+        },
+        {
           id: "analytics",
-          priority: "Priority 8 · Quality Audit",
-          title: "8. Dataset Analytics: Classes, Dimensions & Min/Avg/Max File Sizes",
+          priority: "Priority 10 · Quality Audit",
+          title: "10. Dataset Analytics: Classes, Dimensions & Min/Avg/Max File Sizes",
           summary:
             "Inspect split ratios, class balance, empty images, per-split image counts by pixel dimensions (W×H), and min/avg/max file sizes across train, val, test & overall.",
           bullets: [
@@ -1103,8 +1132,8 @@ const I18N = {
         },
         {
           id: "sync_theme",
-          priority: "Priority 9 · Sync, Panels Menu & Local Controls",
-          title: "9. Two-Way Disk Sync, Workspace Panels (+), Clean Header & Languages",
+          priority: "Priority 11 · Sync, Panels Menu & Local Controls",
+          title: "11. Two-Way Disk Sync, Workspace Panels (+), Clean Header & Languages",
           summary:
             "Automatic folder/class mismatch detection on open, multi-panel workspace tabs (+ Curate / Analyze), crisp Light/Dark themes, and full EN / DE / FA language support.",
           bullets: [
@@ -1785,24 +1814,53 @@ const I18N = {
         },
         {
           id: "viewer",
-          priority: "Priorität 7 · Bild ansehen, Labels bearbeiten & Zuschneiden",
-          title: "7. Bild öffnen, Boxen bearbeiten, Zuschneiden (Crop) & Zähler",
+          priority: "Priorität 7 · Vollbild-Viewer, Box-Grenzen & Zuschneiden",
+          title: "7. Vollbild-Viewer, strikte Bildgrenzen beim Annotieren & Zuschneiden (Crop)",
           summary:
-            "Klicken Sie auf ein Bild für die Detailansicht ('Bild X / Y' unten links), bearbeiten Sie Boxen oder schneiden Sie das Bild passgenau zu – alle Box-Koordinaten bleiben ausgerichtet.",
+            "Jedes geöffnete Bild passt sich automatisch zu 90 % zentriert ein ('Bild X / Y' unten links), Boxen bleiben strikt im Bildrahmen und Zuschneiden bewahrt exakte Koordinaten.",
           bullets: [
-            "Schritt 1 — Bild öffnen: Klicken Sie auf ein Vorschaubild; unten links steht exakt 'Bild X / Y'.",
-            "Schritt 2 — Bearbeitungsmodus starten: Klicken Sie rechts oben auf das orange Stift-Symbol (Bearbeiten) oder wechseln Sie rechts zum Tab 'Annotate'.",
-            "Schritt 3 — Boxen zeichnen & ändern: Ziehen Sie neue Rahmen auf dem Bild auf, verschieben/skalieren Sie Ecken, ändern Sie rechts den Klassennamen oder löschen Sie per Entf/Backspace.",
-            "Schritt 4 — Bild zuschneiden (Crop): Markieren Sie einen Ausschnitt oder geben Sie Pixelwerte (X, Y, B, H) ein. Boxen außerhalb verschwinden mit Toast-Meldung; angeschnittene Boxen fragen vorab nach Behalten (angepasst) oder Löschen.",
-            "Schritt 5 — Speichern & Sofort-Aktualisierung: Das geöffnete Bild, Abmessungen und Boxen aktualisieren sich sofort – bei Sync EIN direkt auf der Festplatte, bei Sync AUS ohne Originaldateien zu verändern.",
+            "Schritt 1 — Vollbild-Ansicht: Klicken Sie auf ein Vorschaubild; in Explore und Annotate wird stets das ganze Bild zentriert mit sauberem Rand angezeigt (kein Herauszoomen nötig).",
+            "Schritt 2 — Bearbeitungsmodus starten: Klicken Sie rechts oben auf das orange Stift-Symbol oder wechseln Sie zum Tab 'Annotate'.",
+            "Schritt 3 — Boxen strikt im Bild zeichnen & verschieben: Neue und verschobene Boxen (sowie Keypoints & Polylinien) bleiben im Canvas und beim Speichern im Backend strikt innerhalb von [0, 1], ohne am Rand gestaucht zu werden.",
+            "Schritt 4 — Bild zuschneiden (Crop): Startet im Full-Modus (0, 0, B, H) mit allen 8 sichtbaren Ziehpunkten. Boxen außerhalb verschwinden mit Toast-Meldung; angeschnittene Boxen fragen vorab nach Behalten oder Löschen.",
+            "Schritt 5 — Persistente Aktualisierung: Zugeschnittene Bilder, Abmessungen und Boxen aktualisieren sich sofort und bleiben auch nach einem Neustart dank Cache-Busting und no-store-Headern aktuell.",
           ],
           tip: "Tipp: Mit den Pfeiltasten Links/Rechts blättern Sie schnell durch die geöffneten Bilder.",
           diagram: "viewer",
         },
         {
+          id: "label_toggle",
+          priority: "Priorität 8 · Saubere Bildprüfung",
+          title: "8. Globale & Einzelbild-Schaltfläche für Label-Sichtbarkeit (ohne Löschen)",
+          summary:
+            "Blenden Sie gezeichnete Boxen und Tags jederzeit rein visuell aus oder ein, um Bilder frei zu prüfen – es werden niemals Labels gelöscht.",
+          bullets: [
+            "Globaler Umschalter ('Labels: EIN / AUS' in der oberen Leiste): Blendet mit einem Klick alle Label-Overlays und Tags im gesamten Raster und Viewer aus oder ein.",
+            "Einzelbild-Umschalter (Augensymbol im Viewer): Schaltet in Explore und Annotate die Labels temporär nur für das aktuell geöffnete Bild um.",
+            "Automatisches Zurücksetzen beim Verlassen: Beim Schließen des Bildes oder Wechsel zum nächsten/vorherigen Bild springt die Sichtbarkeit automatisch auf den globalen Standard zurück.",
+          ],
+          tip: "Tipp: Selbst wenn 'Labels: AUS' global aktiv ist, können Sie über das Augensymbol im geöffneten Bild kurz die Boxen dieses einen Bildes ansehen.",
+          diagram: "label_toggle",
+        },
+        {
+          id: "duplicates",
+          priority: "Priorität 9 · Duplikat- & Ähnlichkeitssuche",
+          title: "9. Duplikat- & Ähnlichkeitssuche (FAST / THINKING / MAX)",
+          summary:
+            "Durchsucht nur den aktuell gewählten Bereich (z. B. train oder val) bis 50.000+ Bilder, zeigt Gruppen nebeneinander und kehrt mit einem Klick zur vorherigen Ansicht zurück.",
+          bullets: [
+            "Bereichs-genau & mit SQLite-Cache: Wählen Sie zuerst z. B. train oder einen Filter und klicken Sie auf 'Duplikate'. Signaturen und Embeddings werden lokal zwischengespeichert.",
+            "Drei Modi inkl. Zeitprognose vorab: Vergleichen Sie vor dem Start die geschätzte Dauer für FAST (Offline SHA256 + pHash/dHash + Farbe), THINKING (empfohlen, Offline inkl. Flip + Stufe-3 SSIM & OpenCV ORB) und MAX (Deep AI EfficientNet-B0 1280-D + Stufe-3-Prüfung).",
+            "MAX Hardware-Diagnose & Auto-Installer: Prüft CPU-Kerne, NVIDIA-GPU/CUDA, PyTorch/TorchVision/OpenCV sowie Modellgewichte (~20,5 MB), nennt fehlende Komponenten und bietet eine Ein-Klick-Installation für Windows & Linux.",
+            "Live-Fortschrittsbalken, ETA & Ein-Klick-Zurück: Läuft im Hintergrund ohne Einfrieren mit Fortschritt %, Restzeit (ETA), Abbrechen und Hintergrundmodus. Ein erneuter Klick auf 'Duplikate · Zurück' stellt exakt die vorherige Ansicht wieder her.",
+          ],
+          tip: "Tipp: Nutzen Sie THINKING für schnelle, hochpräzise Offline-Prüfungen und MAX für stark zugeschnittene oder schwierige Ähnlichkeiten.",
+          diagram: "duplicates",
+        },
+        {
           id: "analytics",
-          priority: "Priorität 8 · Qualitätskontrolle",
-          title: "8. Analytik: Klassen-Balance, Bildabmessungen & Dateigrößen",
+          priority: "Priorität 10 · Qualitätskontrolle",
+          title: "10. Analytik: Klassen-Balance, Bildabmessungen & Dateigrößen",
           summary:
             "Prüfen Sie Split-Verhältnisse, Klassenungleichgewicht, Bildanzahl nach Auflösung (B×H) sowie Min/Ø/Max-Dateigröße für train, val, test und gesamt.",
           bullets: [
@@ -1815,8 +1873,8 @@ const I18N = {
         },
         {
           id: "sync_theme",
-          priority: "Priorität 9 · Sync, Panels (+), Sauberer Header & Sprachen",
-          title: "9. Zwei-Wege-Sync, Panels-Menü (+), Hell/Dunkel & EN / DE / FA",
+          priority: "Priorität 11 · Sync, Panels (+), Sauberer Header & Sprachen",
+          title: "11. Zwei-Wege-Sync, Panels-Menü (+), Hell/Dunkel & EN / DE / FA",
           summary:
             "Automatische Erkennung manueller Ordner-Änderungen beim Öffnen, mehrsprachiges Panels-Menü (+ Kuratieren / Analysieren), aufgeräumter Header und EN/DE/FA-Unterstützung.",
           bullets: [
@@ -2497,24 +2555,53 @@ const I18N = {
         },
         {
           id: "viewer",
-          priority: "اولویت ۷ · انتخاب عکس، ویرایش لیبل و برش تصویر",
-          title: "۷. باز کردن عکس، شمارنده «تصویر X از Y»، ویرایش لیبل و برش هوشمند (Crop)",
+          priority: "اولویت ۷ · نمایش تمام‌کادر، لیبل‌گذاری دقیق و برش تصویر",
+          title: "۷. نمایش کامل تصویر، قفل لیبل داخل کادر، شمارنده و برش هوشمند (Crop)",
           summary:
-            "با کلیک روی هر تصویر نمای کامل باز می‌شود، در گوشه پایین شماره تصویر را می‌بینید و می‌توانید باکس‌ها را ویرایش کنید یا تصویر را بدون به‌هم‌ریختن لیبل‌ها برش دهید:",
+            "با کلیک روی هر تصویر کل کادر به‌صورت وسط‌چین و کامل (مقیاس ۹۰٪ بدون نیاز به زوم‌اوت) باز می‌شود، لیبل‌ها از مرز تصویر خارج نمی‌شوند و ابزار برش از حالت Full شروع می‌شود:",
           bullets: [
-            "گام ۱ — انتخاب و باز کردن عکس: روی هر عکس در گالری کلیک کنید؛ گوشه پایین سمت چپ شماره دقیق نمایش داده می‌شود (مثلاً تصویر ۱۲ از ۳۵۰).",
-            "گام ۲ — ورود به حالت ویرایش: روی دکمه نارنجی مداد (گوشه بالا سمت راست عکس) بزنید یا در پنل سمت راست از تب Explore به تب Annotate بروید.",
-            "گام ۳ — کشیدن و ویرایش باکس‌ها: روی عکس کلیک و درگ کنید تا باکس جدید بکشید، با کلیک روی باکس‌های قبلی مکان یا گوشه‌های آن را تغییر دهید، در پنل سمت راست کلاس باکس را عوض کنید یا با کلید Delete/Backspace باکس را پاک کنید.",
-            "گام ۴ — برش تصویر (آیکون برش کنار مداد): با درگ روی تصویر یا ورود اعداد دقیق (X, Y, W, H) کادر برش را انتخاب کنید. باکس‌های باقی‌مانده دقیق سر جای خود روی اشیا می‌مانند؛ باکس‌هایی که کاملاً بیرون کادر برش باشند خودکار پاک شده و اعلان نمایش داده می‌شود؛ و اگر بخشی از یک باکس بریده شود هشدار می‌دهد تا برای هر کدام مشخص کنید پاک شود یا متناسب با برش بماند.",
-            "گام ۵ — ذخیره و تازه‌سازی فوری: بلافاصله پس از برش یا ویرایش، تصویر جدید، متادیتای ابعاد و باکس‌ها داخل همان پنجره باز تصویر آپدیت می‌شوند و در صورت روشن بودن Sync روی فایل عکس و لیبل هارد نیز ذخیره می‌گردند.",
+            "گام ۱ — نمایش تمام‌کادر خودکار: با باز کردن هر عکس یا حرکت به عکس بعدی/قبلی در هر دو حالت Explore و Annotate، کل تصویر با حاشیه امن دیده می‌شود و گوشه پایین شماره دقیق (تصویر X از Y) نمایش داده می‌شود.",
+            "گام ۲ — ورود به حالت ویرایش: روی دکمه نارنجی مداد (گوشه بالا سمت راست) بزنید یا در پنل سمت راست به تب Annotate بروید.",
+            "گام ۳ — کشیدن و ویرایش باکس‌ها (قفل در مرز تصویر): هنگام رسم، جابه‌جایی (بدون کوچک‌شدن باکس در لبه‌ها) و تغییر اندازه باکس‌ها، نقاط کلیدی و چندضلعی‌ها، مختصات هم در مرورگر و هم هنگام ذخیره در بک‌اند دقیقاً در بازه [0, 1] قفل می‌شوند تا لیبل از تصویر خارج نشود.",
+            "گام ۴ — برش تصویر (آیکون برش کنار مداد): کادر برش از ابتدا روی حالت Full (تمام تصویر با هر ۸ دستگیره واضح) باز می‌شود. باکس‌های باقی‌مانده دقیق تنظیم می‌شوند، باکس‌های بیرون کادر با اعلان حذف می‌شوند و برای باکس نیمه‌بریده از شما می‌پرسد بماند یا پاک شود.",
+            "گام ۵ — ماندگاری کامل پس از خروج و ورود مجدد: تصویر برش‌خورده، ابعاد و باکس‌ها فوراً تازه‌سازی می‌شوند و با ضدکش ماندگار و هدر no-store پس از ری‌استارت برنامه هم دقیقاً نسخه برش‌خورده نمایش داده می‌شود.",
           ],
           tip: "نکته: در حالت باز بودن تصویر، با کلیدهای جهت‌نمای چپ و راست کیبورد به‌سرعت بین تصاویر حرکت کنید بدون اینکه فیلترها از بین بروند.",
           diagram: "viewer",
         },
         {
+          id: "label_toggle",
+          priority: "اولویت ۸ · بررسی تمیز تصاویر بدون لیبل",
+          title: "۸. دکمه نمایش/مخفی کردن لیبل‌ها در حالت کلی و داخل تصویر (بدون حذف لیبل)",
+          summary:
+            "هر زمان خواستید خودِ عکس را بدون شلوغی باکس‌ها و برچسب‌ها بررسی کنید، نمایش لیبل‌ها را با یک کلیک خاموش یا روشن کنید — این قابلیت کاملاً نمایشی است و هیچ لیبلی حذف نمی‌شود.",
+          bullets: [
+            "حالت کلی (دکمه «لیبل‌ها: روشن / خاموش» در نوار بالا): با یک کلیک نمایش تمام باکس‌ها و تگ‌ها را روی کل تصاویر صفحه خاموش یا روشن می‌کند.",
+            "حالت انتخاب تصویر (دکمه چشم داخل مودال در Explore و Annotate): هنگام باز بودن یک عکس، با زدن آیکون چشم کنار دکمه برش، لیبل فقط برای همان تصویر به‌صورت موقت مخفی یا ظاهر می‌شود.",
+            "بازگشت خودکار به حالت پیش‌فرض: به محض بستن عکس یا رفتن به تصویر بعدی/قبلی، وضعیت موقت آن تصویر خودکار پاک می‌شود و به حالت کلی (پیش‌فرض) برمی‌گردد.",
+          ],
+          tip: "نکته: حتی وقتی در حالت کلی لیبل‌ها خاموش هستند، می‌توانید داخل یک عکس مشخص روی دکمه چشم بزنید تا فقط لیبل همان یک عکس را ببینید و با خروج دوباره خاموش شود.",
+          diagram: "label_toggle",
+        },
+        {
+          id: "duplicates",
+          priority: "اولویت ۹ · شناسایی تصاویر تکراری و مشابه",
+          title: "۹. جستجوگر هوشمند تصاویر تکراری و مشابه (FAST / THINKING / MAX)",
+          summary:
+            "دقیقاً روی بخش انتخاب‌شده (مثلاً train یا val) تا ۵۰,۰۰۰+ تصویر را بررسی می‌کند، زمان تقریبی را قبل و حین اجرا نشان می‌دهد، گروه‌های مشابه را کنار هم می‌چیند و با یک کلیک به حالت قبل برمی‌گردد.",
+          bullets: [
+            "محدود به بخش فعلی + کش محلی: ابتدا بخش موردنظر (مثل train) یا فیلتر دلخواه را انتخاب کرده و روی «یافتن تکراری‌ها» بزنید. امضای تصاویر در SQLite کش می‌شود تا بررسی‌های بعدی بسیار سریع‌تر انجام شوند.",
+            "سه حالت با پیش‌بینی زمان قبل از شروع: FAST (آفلاین؛ روش ۱ و ۲ شامل SHA256 + pHash/dHash + رنگ)، THINKING (پیشنهادی و آفلاین؛ روش ۱ + ۲ + ۳ با بررسی حالت آینه‌ای و تأیید مرحله ۳ شامل SSIM و OpenCV ORB)، و MAX (موتور ۲ هوش مصنوعی عمیق EfficientNet-B0 با ۱۲۸۰ بُعد + تأیید مرحله ۳).",
+            "بررسی سخت‌افزار و نصب خودکار MAX: با انتخاب MAX وضعیت CPU، کارت گرافیک NVIDIA/CUDA، پکیج‌های PyTorch/TorchVision/OpenCV و مدل (~۲۰.۵ مگابایت) نشان داده می‌شود؛ اگر چیزی کم باشد دلیلش اعلام می‌شود و با یک کلیک «نصب خودکار و آماده‌سازی MAX» روی ویندوز و لینوکس با مدیریت خطا و پروکسی نصب می‌گردد.",
+            "نوار Processing زنده، ETA و بازگشت با یک کلیک: پردازش در پس‌زمینه بدون هنگ رابط کاربری انجام می‌شود (با درصد، تعداد بررسی‌شده، زمان باقی‌مانده ETA، لغو و ادامه در پس‌زمینه). پس از مشاهده گروه‌های تکراری، کلیک مجدد روی همان دکمه «تکراری‌ها · بازگشت» شما را دقیقاً به نمای عادی قبل برمی‌گرداند.",
+          ],
+          tip: "نکته: برای کار روزمره حالت THINKING بهترین تعادل سرعت و دقت را دارد؛ برای موارد سخت (کراپ شدید، واترمارک یا چرخش جزئی) از MAX استفاده کنید.",
+          diagram: "duplicates",
+        },
+        {
           id: "analytics",
-          priority: "اولویت ۸ · کنترل کیفیت دیتاست",
-          title: "۸. داشبورد تحلیل و آمار: کلاس‌ها، ابعاد تصاویر و حجم فایل‌ها (Min / Avg / Max)",
+          priority: "اولویت ۱۰ · کنترل کیفیت دیتاست",
+          title: "۱۰. داشبورد تحلیل و آمار: کلاس‌ها، ابعاد تصاویر و حجم فایل‌ها (Min / Avg / Max)",
           summary:
             "نمای جامع از سلامت دیتاست شامل نسبت train/val/test، تعادل کلاس‌ها، تعداد تصاویر به تفکیک ابعاد (عرض × ارتفاع) و کمترین/میانگین/بیشترین حجم تصاویر در هر بخش و کل.",
           bullets: [
@@ -2527,8 +2614,8 @@ const I18N = {
         },
         {
           id: "sync_theme",
-          priority: "اولویت ۹ · همگام‌سازی، منوی پنل‌ها (+)، ظاهر و زبان‌ها",
-          title: "۹. همگام‌سازی دوطرفه، منوی پنل‌ها (+)، تم روشن/تاریک و پشتیبانی کامل ۳ زبان",
+          priority: "اولویت ۱۱ · همگام‌سازی، منوی پنل‌ها (+)، ظاهر و زبان‌ها",
+          title: "۱۱. همگام‌سازی دوطرفه، منوی پنل‌ها (+)، تم روشن/تاریک و پشتیبانی کامل ۳ زبان",
           summary:
             "تشخیص خودکار مغایرت پوشه هنگام باز کردن دیتاست، ترجمه منوی پنل‌ها (+ Curate / Analyze)، هدر تمیز محلی (بدون دیسکورد و Explore Enterprise) و پشتیبانی سه‌زبانه در تمام بخش‌ها.",
           bullets: [
@@ -2656,6 +2743,17 @@ function renderDocDiagram(type, p, lang) {
       fvToggle2: "Core fields locked · ✓ Save view",
       fvRule1: "foo  ·  name:ground_truth",
       fvRule2: "owner:foo  ·  description:foo",
+      ltGlobal: "Global: Labels ON / OFF",
+      ltGlobalSub: "Hides/shows boxes across entire grid",
+      ltModal: "Modal Eye Button (Temp)",
+      ltModalSub: "Resets to default on exit",
+      ltSafe: "Visual only — 0 labels deleted",
+      dupTitle: "Duplicate Finder (Active Section)",
+      dupFast: "FAST · Offline",
+      dupThink: "THINKING · +SSIM/ORB",
+      dupMax: "MAX · Deep AI",
+      dupProg: "Progress 68% · Live ETA · Cancel",
+      dupExit: "Grouped Results ⇄ 1-Click Exit",
     },
     de: {
       folder: "Lokaler Ordner",
@@ -2701,6 +2799,17 @@ function renderDocDiagram(type, p, lang) {
       fvToggle2: "Kernfelder fixiert · Übernehmen",
       fvRule1: "foo  ·  name:ground_truth",
       fvRule2: "owner:foo  ·  description:foo",
+      ltGlobal: "Global: Labels EIN / AUS",
+      ltGlobalSub: "Steuert alle Boxen im Raster",
+      ltModal: "Viewer-Auge (Temporär)",
+      ltModalSub: "Reset beim Schließen",
+      ltSafe: "Rein visuell — 0 Labels gelöscht",
+      dupTitle: "Duplikat-Suche (Aktiver Bereich)",
+      dupFast: "FAST · Offline",
+      dupThink: "THINKING · +SSIM/ORB",
+      dupMax: "MAX · Deep AI",
+      dupProg: "Fortschritt 68% · ETA · Abbrechen",
+      dupExit: "Gruppen nebeneinander ⇄ 1-Klick Zurück",
     },
     fa: {
       folder: "پوشه محلی هارد",
@@ -2746,6 +2855,17 @@ function renderDocDiagram(type, p, lang) {
       fvToggle2: "فیلدهای پایه ثابت · دکمه اعمال",
       fvRule1: "foo  ·  name:ground_truth",
       fvRule2: "owner:foo  ·  description:foo",
+      ltGlobal: "حالت کلی: لیبل روشن / خاموش",
+      ltGlobalSub: "نمایش یا مخفی‌سازی کل صفحه",
+      ltModal: "دکمه چشم مودال (موقت)",
+      ltModalSub: "بازگشت به پیش‌فرض با خروج",
+      ltSafe: "صرفاً نمایشی — بدون حذف هیچ لیبلی",
+      dupTitle: "جستجوی تکراری‌ها (روی بخش فعلی)",
+      dupFast: "FAST · سریع",
+      dupThink: "THINKING · متعادل",
+      dupMax: "MAX · هوش مصنوعی",
+      dupProg: "پیشرفت ۶۸٪ · زمان تقریبی · لغو",
+      dupExit: "نمایش گروهی ⇄ بازگشت با ۱ کلیک",
     },
   }[lang] || {};
 
@@ -2971,6 +3091,47 @@ function renderDocDiagram(type, p, lang) {
       tLtr({ x: 256, y: 75, textAnchor: "middle", fill: "#fff", fontSize: 8.5, fontWeight: 700 }, "2_Wheeler"),
       h("rect", { x: 30, y: 144, width: 130, height: 24, rx: 6, fill: "#111827", stroke: "#475569" }),
       tRtl({ x: 95, y: 160, textAnchor: "middle", fill: "#f8fafc", fontSize: 10, fontWeight: 700 }, lbl.badge)
+    );
+  }
+
+  if (type === "label_toggle") {
+    return h(
+      "svg",
+      boxProps,
+      h("rect", { x: 16, y: 16, width: 184, height: 112, rx: 9, fill: p.svgBox, stroke: p.blueBorder, strokeWidth: 1.5 }),
+      h("rect", { x: 30, y: 30, width: 156, height: 28, rx: 6, fill: p.blueBg, stroke: p.blueBorder }),
+      tRtl({ x: 108, y: 48, textAnchor: "middle", fill: p.blueText, fontSize: 10, fontWeight: 800 }, lbl.ltGlobal),
+      tRtl({ x: 108, y: 80, textAnchor: "middle", fill: p.textMuted, fontSize: 9.2 }, lbl.ltGlobalSub),
+      h("rect", { x: 48, y: 94, width: 52, height: 22, rx: 4, fill: "none", stroke: p.accent, strokeWidth: 1.8 }),
+      h("rect", { x: 114, y: 94, width: 52, height: 22, rx: 4, fill: "none", stroke: p.border, strokeDasharray: "3 3", strokeWidth: 1.4 }),
+      h("rect", { x: 220, y: 16, width: 184, height: 112, rx: 9, fill: p.svgBox, stroke: p.amberBorder, strokeWidth: 1.5 }),
+      h("rect", { x: 234, y: 30, width: 156, height: 28, rx: 6, fill: p.amberBg, stroke: p.amberBorder }),
+      tRtl({ x: 312, y: 48, textAnchor: "middle", fill: p.amberText, fontSize: 10, fontWeight: 800 }, lbl.ltModal),
+      tRtl({ x: 312, y: 80, textAnchor: "middle", fill: p.textMuted, fontSize: 9.2 }, lbl.ltModalSub),
+      h("circle", { cx: 312, cy: 104, r: 12, fill: p.amberBg, stroke: p.amberBorder, strokeWidth: 1.6 }),
+      h("circle", { cx: 312, cy: 104, r: 4.5, fill: p.amberText }),
+      h("rect", { x: 50, y: 142, width: 320, height: 32, rx: 8, fill: p.greenBg, stroke: p.greenBorder }),
+      tRtl({ x: 210, y: 162, textAnchor: "middle", fill: p.greenText, fontSize: 10.2, fontWeight: 700 }, lbl.ltSafe)
+    );
+  }
+
+  if (type === "duplicates") {
+    return h(
+      "svg",
+      boxProps,
+      h("rect", { x: 14, y: 10, width: 392, height: 172, rx: 10, fill: p.svgBox, stroke: p.border, strokeWidth: 1.4 }),
+      tRtl({ x: 210, y: 31, textAnchor: "middle", fill: p.text, fontSize: 10.5, fontWeight: 800 }, lbl.dupTitle),
+      h("rect", { x: 26, y: 44, width: 116, height: 34, rx: 7, fill: p.greenBg, stroke: p.greenBorder }),
+      tRtl({ x: 84, y: 65, textAnchor: "middle", fill: p.greenText, fontSize: 9.2, fontWeight: 700 }, lbl.dupFast),
+      h("rect", { x: 152, y: 44, width: 116, height: 34, rx: 7, fill: p.accentBg, stroke: p.accentBorder, strokeWidth: 1.6 }),
+      tRtl({ x: 210, y: 65, textAnchor: "middle", fill: p.accentText, fontSize: 9.2, fontWeight: 800 }, lbl.dupThink),
+      h("rect", { x: 278, y: 44, width: 116, height: 34, rx: 7, fill: p.blueBg, stroke: p.blueBorder }),
+      tRtl({ x: 336, y: 65, textAnchor: "middle", fill: p.blueText, fontSize: 9.2, fontWeight: 700 }, lbl.dupMax),
+      h("rect", { x: 26, y: 92, width: 368, height: 12, rx: 6, fill: p.trackBg }),
+      h("rect", { x: 26, y: 92, width: 250, height: 12, rx: 6, fill: p.accent }),
+      tRtl({ x: 210, y: 122, textAnchor: "middle", fill: p.textMuted, fontSize: 9.2, fontWeight: 700 }, lbl.dupProg),
+      h("rect", { x: 38, y: 136, width: 344, height: 32, rx: 8, fill: p.accentBg, stroke: p.accentBorder }),
+      tRtl({ x: 210, y: 156, textAnchor: "middle", fill: p.accentText, fontSize: 10, fontWeight: 800 }, lbl.dupExit)
     );
   }
 
