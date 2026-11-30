@@ -2474,20 +2474,45 @@ def delete_class_from_dataset_and_disk(
         "coco_updated": coco_updated,
     }
 
-def get_sample_position(
+_VIEW_IDS_CACHE_LOCK = threading.Lock()
+_VIEW_IDS_CACHE: dict[tuple, tuple[float, int, list[str]]] = {}
+_VIEW_IDS_CACHE_TTL = 25.0
+
+
+def invalidate_view_ids_cache(dataset_name: str | None = None) -> None:
+    with _VIEW_IDS_CACHE_LOCK:
+        if not dataset_name:
+            _VIEW_IDS_CACHE.clear()
+        else:
+            drop = [k for k in _VIEW_IDS_CACHE if k[0] == dataset_name]
+            for k in drop:
+                del _VIEW_IDS_CACHE[k]
+
+
+def _get_ordered_view_ids(
     dataset_name: str,
-    sample_id: str,
     stages: list | None = None,
     filters: dict | None = None,
     saved_view_slug: str | None = None,
-) -> dict:
-    """Return the 1-based position of sample_id and total count in the active view."""
-    if not dataset_name or not sample_id or not fo.dataset_exists(dataset_name):
-        return {"index": None, "total": 0}
-
+) -> list[str]:
     import fiftyone.server.view as fosv
 
     ds = fo.load_dataset(dataset_name, reload=True)
+    ds_count = len(ds)
+    key = (
+        dataset_name,
+        json.dumps(stages or [], sort_keys=True, default=str),
+        json.dumps(filters or {}, sort_keys=True, default=str),
+        saved_view_slug or "",
+    )
+    now = time.time()
+    with _VIEW_IDS_CACHE_LOCK:
+        cached = _VIEW_IDS_CACHE.get(key)
+        if cached is not None:
+            ts, cached_ds_count, cached_ids = cached
+            if (now - ts) < _VIEW_IDS_CACHE_TTL and cached_ds_count == ds_count:
+                return cached_ids
+
     view_name = None
     if saved_view_slug:
         try:
@@ -2503,14 +2528,68 @@ def get_sample_position(
         filters=filters or None,
         reload=False,
     )
-    ids = view.values("id")
+    ids = [str(x) for x in view.values("id")]
+    with _VIEW_IDS_CACHE_LOCK:
+        if len(_VIEW_IDS_CACHE) >= 16:
+            oldest_key = min(_VIEW_IDS_CACHE.items(), key=lambda kv: kv[1][0])[0]
+            del _VIEW_IDS_CACHE[oldest_key]
+        _VIEW_IDS_CACHE[key] = (now, ds_count, ids)
+    return ids
+
+
+def get_sample_position(
+    dataset_name: str,
+    sample_id: str,
+    stages: list | None = None,
+    filters: dict | None = None,
+    saved_view_slug: str | None = None,
+    include_window: bool = True,
+    window_before: int = 80,
+    window_after: int = 220,
+) -> dict:
+    """Return the 1-based position of sample_id, total count, and deterministic nav window."""
+    if not dataset_name or not sample_id or not fo.dataset_exists(dataset_name):
+        return {
+            "index": None,
+            "total": 0,
+            "prev_id": None,
+            "next_id": None,
+            "window_start": 0,
+            "window_ids": [],
+        }
+
+    ids = _get_ordered_view_ids(
+        dataset_name,
+        stages=stages,
+        filters=filters,
+        saved_view_slug=saved_view_slug,
+    )
     total = len(ids)
     sid = str(sample_id)
     try:
-        idx = ids.index(sid) + 1
+        pos = ids.index(sid)
     except ValueError:
-        idx = None
-    return {"index": idx, "total": total}
+        return {
+            "index": None,
+            "total": total,
+            "prev_id": None,
+            "next_id": None,
+            "window_start": 0,
+            "window_ids": [],
+        }
+
+    res = {
+        "index": pos + 1,
+        "total": total,
+        "prev_id": ids[pos - 1] if pos > 0 else None,
+        "next_id": ids[pos + 1] if pos + 1 < total else None,
+    }
+    if include_window:
+        w_start = max(0, pos - max(10, int(window_before)))
+        w_end = min(total, pos + max(20, int(window_after)))
+        res["window_start"] = w_start
+        res["window_ids"] = ids[w_start:w_end]
+    return res
 
 def _mongo_label_items_expr(label_field: str | None, doc_type) -> dict | list:
     if not label_field:
@@ -3299,18 +3378,49 @@ def _parse_yolo_sig_fast(lbl_path: Path, classes: list[str]) -> list[tuple]:
     items.sort()
     return items
 
-def _label_sigs_differ(a: list[tuple], b: list[tuple], tol: float = 5e-4) -> bool:
-    """Compare sorted label signatures with floating-point tolerance."""
+def _label_sigs_differ(a: list[tuple], b: list[tuple], tol: float = 1e-3) -> bool:
+    """Compare label signatures order-independently per class with floating-point tolerance."""
     if len(a) != len(b):
         return True
-    for (la, va), (lb, vb) in zip(a, b):
-        if la != lb:
+    if not a:
+        return False
+
+    by_lbl_a: dict[str, list] = {}
+    by_lbl_b: dict[str, list] = {}
+    for la, va in a:
+        by_lbl_a.setdefault(la, []).append(va)
+    for lb, vb in b:
+        by_lbl_b.setdefault(lb, []).append(vb)
+
+    if by_lbl_a.keys() != by_lbl_b.keys():
+        return True
+
+    for lbl, list_a in by_lbl_a.items():
+        list_b = by_lbl_b[lbl]
+        if len(list_a) != len(list_b):
             return True
-        if isinstance(va, tuple) and isinstance(vb, tuple):
-            if any(abs(x - y) > tol for x, y in zip(va, vb)):
+        used = [False] * len(list_b)
+        for va in list_a:
+            matched_idx = -1
+            best_dist = tol + 1.0
+            if isinstance(va, tuple):
+                for j, vb in enumerate(list_b):
+                    if used[j] or not isinstance(vb, tuple) or len(vb) != len(va):
+                        continue
+                    dist = max(abs(x - y) for x, y in zip(va, vb))
+                    if dist <= tol and dist < best_dist:
+                        best_dist = dist
+                        matched_idx = j
+                        if dist <= 1e-6:
+                            break
+            else:
+                for j, vb in enumerate(list_b):
+                    if not used[j] and va == vb:
+                        matched_idx = j
+                        break
+            if matched_idx < 0:
                 return True
-        elif va != vb:
-            return True
+            used[matched_idx] = True
     return False
 
 def _collect_disk_signatures_fast(

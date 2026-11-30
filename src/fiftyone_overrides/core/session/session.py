@@ -69,19 +69,6 @@ import fiftyone.core.session.notebooks as fosn
 
 logger = logging.getLogger(__name__)
 
-#
-# Session globals
-#
-# _session is the proxy `Session` for `launch_app()` and `close_app()` calls
-# _server_services maintains active servers
-# _subscribed_sessions maintains sessions subscribed to an active server
-#
-# Both maps use port as the key, so the main python process is always aware
-# of what servers can be killed
-#
-# Note that a server process is killed via deletion of its
-# `fiftyone.core.service.ServerService` instance
-#
 _session = None
 _server_services = {}
 _subscribed_sessions = defaultdict(set)
@@ -191,7 +178,7 @@ def launch_app(
     Returns:
         a :class:`Session`
     """
-    global _session  # pylint: disable=global-statement
+    global _session
     _session = Session(
         dataset=dataset,
         view=view,
@@ -227,7 +214,7 @@ def close_app() -> None:
 
     If no App is currently open, this method has no effect.
     """
-    global _session  # pylint: disable=global-statement
+    global _session
     if _session is not None:
         _session.close()
         _session = None
@@ -398,7 +385,6 @@ class Session(object):
         self._plots: t.Optional[fop.PlotManager] = None
         self._wait_closed = False
 
-        # Maintain a reference to prevent garbage collection
         self._get_time = time.perf_counter
         self._disable_wait_warning = False
         self._notebook_cells: t.Dict[str, fosn.NotebookCell] = {}
@@ -507,13 +493,11 @@ class Session(object):
                 not self._disable_wait_warning
                 and self._get_time() - self._client.start_time < 2.5
             ):
-                # logger may already have been garbage-collected
                 print(_WAIT_INSTRUCTIONS)
 
             self._client.close()
             _unregister_session(self)
         except:
-            # e.g. globals were already garbage-collected
             pass
 
     @property
@@ -569,7 +553,7 @@ class Session(object):
         """
         return self._state.config
 
-    @config.setter  # type: ignore
+    @config.setter
     @update_state()
     def config(self, config: t.Optional[AppConfig]) -> None:
         if config is None:
@@ -590,7 +574,7 @@ class Session(object):
         """
         return self._state.group_id
 
-    @group_id.setter  # type: ignore
+    @group_id.setter
     def group_id(self, group_id: t.Optional[str]) -> None:
         if group_id is not None and not isinstance(group_id, str):
             raise ValueError(f"unexpected group id value '{group_id}'")
@@ -605,7 +589,7 @@ class Session(object):
         """
         return self._state.sample_id
 
-    @sample_id.setter  # type: ignore
+    @sample_id.setter
     def sample_id(self, sample_id: t.Optional[str]) -> None:
         if sample_id is not None and not isinstance(sample_id, str):
             raise ValueError(f"unexpected sample id value '{sample_id}'")
@@ -618,7 +602,7 @@ class Session(object):
         """The layout state for the session."""
         return self._state.spaces
 
-    @spaces.setter  # type: ignore
+    @spaces.setter
     def spaces(self, spaces: t.Optional[Space]) -> None:
         if spaces is None:
             spaces = default_workspace_factory()
@@ -646,7 +630,7 @@ class Session(object):
         """The color scheme for the session."""
         return self._state.color_scheme
 
-    @color_scheme.setter  # type: ignore
+    @color_scheme.setter
     def color_scheme(self, color_scheme: t.Optional[food.ColorScheme]) -> None:
         if color_scheme is None:
             color_scheme = build_color_scheme(None, self.dataset, self.config)
@@ -672,7 +656,7 @@ class Session(object):
         """The :class:`fiftyone.core.dataset.Dataset` connected to the session."""
         return self._state.dataset
 
-    @dataset.setter  # type: ignore
+    @dataset.setter
     @update_state(auto_show=True)
     def dataset(self, dataset: t.Union[fod.Dataset, None]) -> None:
         if dataset is not None and not isinstance(dataset, fod.Dataset):
@@ -717,7 +701,7 @@ class Session(object):
         """
         return self._state.view
 
-    @view.setter  # type: ignore
+    @view.setter
     @update_state(auto_show=True)
     def view(self, view: t.Union[fov.DatasetView, None]) -> None:
         if view is not None and not isinstance(view, fov.DatasetView):
@@ -796,9 +780,8 @@ class Session(object):
             for s in (self._state.selected_samples or [])
         ]
 
-    @selected.setter  # type: ignore
+    @selected.setter
     def selected(self, sample_ids: t.List[str]) -> None:
-        # Preserve existing selection types; new IDs default to "default"
         existing = {
             s["id"]: s["type"]
             for s in (self._state.selected_samples or [])
@@ -962,7 +945,7 @@ class Session(object):
         """
         return list(self._state.selected_labels)
 
-    @selected_labels.setter  # type: ignore
+    @selected_labels.setter
     def selected_labels(self, labels: dict) -> None:
         normalized = _normalize_selected_labels(list(labels) if labels else [])
         self._state.selected_labels = normalized
@@ -1189,7 +1172,6 @@ class Session(object):
         if self.browser is None:
             webbrowser.open(self.url, new=2)
         else:
-            # open in a specified browser
             webbrowser.get(self.browser).open(self.url, new=2)
 
     @update_state()
@@ -1406,7 +1388,7 @@ def _attach_listeners(session: "Session"):
 
 
 def _register_session(session: Session) -> None:
-    global _server_services  # pylint: disable=global-statement
+    global _server_services
     if session.server_port not in _server_services:
         _server_services[session.server_port] = fos.ServerService(
             session.server_port,
@@ -1414,16 +1396,16 @@ def _register_session(session: Session) -> None:
             do_not_track=fo.config.do_not_track,
         )
 
-    global _subscribed_sessions  # pylint: disable=global-statement
+    global _subscribed_sessions
     _subscribed_sessions[session.server_port].add(session)
 
 
 def _unregister_session(session: Session) -> None:
-    global _subscribed_sessions  # pylint: disable=global-statement
+    global _subscribed_sessions
     _subscribed_sessions[session.server_port].discard(session)
 
     if len(_subscribed_sessions[session.server_port]) == 0:
-        global _server_services  # pylint: disable=global-statement
+        global _server_services
         if session.server_port in _server_services:
             service = _server_services.pop(session.server_port)
             service.stop()
@@ -1463,7 +1445,6 @@ def _on_refresh(session: Session, state: t.Optional[StateDescription]):
 def _normalize_selected_samples(
     samples: t.List,
 ) -> t.List[t.Dict]:
-    # Backward-compat alias; canonical implementation lives in utils
     from fiftyone.core.session.utils import normalize_selected_samples
 
     return normalize_selected_samples(samples)

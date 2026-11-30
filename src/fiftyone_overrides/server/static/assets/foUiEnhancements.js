@@ -1074,11 +1074,11 @@ const I18N = {
         {
           id: "viewer",
           priority: "Priority 7 · Viewing, Editing & Cropping",
-          title: "7. Full-Frame Viewer, Boundary-Clamped Boxes, Smart Cropping & Counter",
+          title: "7. Full-Frame Viewer, Fixed Sequential Order, Clamped Boxes & Crop",
           summary:
-            "Click any image to open the full viewer with 90% full-image auto-fit, 'Image X / Y' counter, strict in-bounds labeling, and pixel-accurate cropping.",
+            "Every dataset uses a fixed deterministic default order (never shuffles on restart, edit, or crop) and the viewer steps sequentially 1 → 2 → 3 → … without jumping or stopping around image 210.",
           bullets: [
-            "Step 1 — Open Image (Auto-Fit): Click any thumbnail in the grid; every opened or stepped image fits cleanly at 90% centered with margins in both Explore and Annotate (no mouse zoom-out needed), with 'Image X / Y' shown bottom-left.",
+            "Step 1 — Fixed Order & Seamless Next/Prev: Click any thumbnail in the grid; every opened or stepped image fits at 90% centered with margins in Explore and Annotate, displays 'Image X / Y' bottom-left, and steps strictly +1/-1 sequentially across the entire dataset (never stopping at ~210 or jumping across pages).",
             "Step 2 — Enter Edit Mode: Click the orange Pencil button (top-right of image) or switch the right sidebar tab from 'Explore' to 'Annotate'.",
             "Step 3 — Draw / Edit Boxes (Clamped Inside Image): Click & drag to draw boxes or move/resize handles—all boxes, keypoints, and polylines stay strictly inside [0, 1] image bounds without shrinking at edges (enforced both on canvas and backend save).",
             "Step 4 — Crop Image (Crop icon next to Pencil): Opens in Full mode (0, 0, W, H) with all 8 handles clearly visible. Drag handles or type pixel coordinates (X, Y, W, H). Remaining boxes are recomputed accurately, outside boxes auto-delete with a toast, and partial-cut boxes ask Keep or Delete.",
@@ -1117,9 +1117,24 @@ const I18N = {
           diagram: "duplicates",
         },
         {
+          id: "save_exit",
+          priority: "Priority 10 · Safe Save & Clean Shutdown",
+          title: "10. Save All / Save & Exit Button, Browser-Close Auto-Save & Ctrl+C Protection",
+          summary:
+            "Guarantee every annotation, crop, class change, and disk label is persisted cleanly before closing—whether you click Save & Exit, close the browser tab, or press Ctrl+C in CMD/terminal.",
+          bullets: [
+            "Header 'Save / Exit' Button: Click anytime to inspect sync readiness and predicted save duration, then choose 'Save All Changes' (stay open) or 'Save & Shut Down App' (flushes App DB + Disk if Sync ON, then cleanly shuts down both the web server and CMD).",
+            "Automatic Save on Browser Close: Closing the website tab automatically triggers a background save after a short grace window (normal F5 page refreshes do NOT shut down the server), syncing Disk if Sync ON or App DB only if Sync OFF, then closing CMD cleanly.",
+            "Safe Ctrl+C in CMD / PowerShell / Linux Terminal: Pressing Ctrl+C intercepts abrupt termination, runs the full save & disk-sync pipeline with a live terminal progress bar and predicted ETA, prints confirmation when complete, and only then exits.",
+            "Order-Independent Sync Verification: Comparing App vs Disk labels ignores tiny 6-decimal YOLO rounding noise and box ordering, eliminating false conflict popups when no disk files were modified.",
+          ],
+          tip: "Tip: Use 'Save & Shut Down App' when you finish a labeling session to watch the live progress bar confirm 100% persistence before closing.",
+          diagram: "save_exit",
+        },
+        {
           id: "analytics",
-          priority: "Priority 10 · Quality Audit",
-          title: "10. Dataset Analytics: Classes, Dimensions & Min/Avg/Max File Sizes",
+          priority: "Priority 11 · Quality Audit",
+          title: "11. Dataset Analytics: Classes, Dimensions & Min/Avg/Max File Sizes",
           summary:
             "Inspect split ratios, class balance, empty images, per-split image counts by pixel dimensions (W×H), and min/avg/max file sizes across train, val, test & overall.",
           bullets: [
@@ -1132,8 +1147,8 @@ const I18N = {
         },
         {
           id: "sync_theme",
-          priority: "Priority 11 · Sync, Panels Menu & Local Controls",
-          title: "11. Two-Way Disk Sync, Workspace Panels (+), Clean Header & Languages",
+          priority: "Priority 12 · Sync, Panels Menu & Local Controls",
+          title: "12. Two-Way Disk Sync, Workspace Panels (+), Clean Header & Languages",
           summary:
             "Automatic folder/class mismatch detection on open, multi-panel workspace tabs (+ Curate / Analyze), crisp Light/Dark themes, and full EN / DE / FA language support.",
           bullets: [
@@ -1815,11 +1830,11 @@ const I18N = {
         {
           id: "viewer",
           priority: "Priorität 7 · Vollbild-Viewer, Box-Grenzen & Zuschneiden",
-          title: "7. Vollbild-Viewer, strikte Bildgrenzen beim Annotieren & Zuschneiden (Crop)",
+          title: "7. Vollbild-Viewer, feste Reihenfolge, Box-Grenzen & Zuschneiden (Crop)",
           summary:
-            "Jedes geöffnete Bild passt sich automatisch zu 90 % zentriert ein ('Bild X / Y' unten links), Boxen bleiben strikt im Bildrahmen und Zuschneiden bewahrt exakte Koordinaten.",
+            "Jeder Datensatz nutzt eine feste deterministische Standard-Reihenfolge (bleibt bei Neustart, Box-Bearbeitung & Crop stabil) und der Viewer blättert exakt 1 → 2 → 3 → … ohne Sprünge oder Stopp bei Bild 210.",
           bullets: [
-            "Schritt 1 — Vollbild-Ansicht: Klicken Sie auf ein Vorschaubild; in Explore und Annotate wird stets das ganze Bild zentriert mit sauberem Rand angezeigt (kein Herauszoomen nötig).",
+            "Schritt 1 — Feste Reihenfolge & lückenloses Weiterblättern: Jedes Bild wird zu 90 % zentriert eingepasst, zeigt 'Bild X / Y' unten links und blättert exakt +1/-1 über den gesamten Datensatz weiter (ohne Stopp bei ~210).",
             "Schritt 2 — Bearbeitungsmodus starten: Klicken Sie rechts oben auf das orange Stift-Symbol oder wechseln Sie zum Tab 'Annotate'.",
             "Schritt 3 — Boxen strikt im Bild zeichnen & verschieben: Neue und verschobene Boxen (sowie Keypoints & Polylinien) bleiben im Canvas und beim Speichern im Backend strikt innerhalb von [0, 1], ohne am Rand gestaucht zu werden.",
             "Schritt 4 — Bild zuschneiden (Crop): Startet im Full-Modus (0, 0, B, H) mit allen 8 sichtbaren Ziehpunkten. Boxen außerhalb verschwinden mit Toast-Meldung; angeschnittene Boxen fragen vorab nach Behalten oder Löschen.",
@@ -1858,9 +1873,24 @@ const I18N = {
           diagram: "duplicates",
         },
         {
+          id: "save_exit",
+          priority: "Priorität 10 · Sicheres Speichern & Beenden",
+          title: "10. Speichern / Beenden-Button, Auto-Save beim Schließen & Strg+C-Schutz",
+          summary:
+            "Stellt sicher, dass alle Änderungen in der App-Datenbank und (bei aktivem Sync) auf der Festplatte vollständig gespeichert werden – per Button, beim Schließen des Browsers oder bei Strg+C im Terminal.",
+          bullets: [
+            "Header-Button 'Speichern / Beenden': Zeigt Sync-Status und geschätzte Dauer vorab; wählen Sie 'Alle Änderungen speichern' (geöffnet bleiben) oder 'Speichern & Programm beenden' (speichert alles und beendet Server + CMD sauber).",
+            "Automatisches Speichern beim Schließen des Browser-Tabs: Nach einer kurzen Schutzfrist (normales F5-Neuladen schließt den Server NICHT) werden alle Änderungen automatisch gespeichert (mit Sync auf Disk, sonst nur in der App) und CMD sauber beendet.",
+            "Sicherer Strg+C-Abbruch in CMD / PowerShell / Linux: Fängt Strg+C ab, speichert zuerst alle Änderungen mit Fortschrittsbalken und geschätzter Restzeit im Terminal und beendet erst nach Bestätigung.",
+            "Präziser Sync-Vergleich ohne Fehlalarme: Vergleicht Labels reihenfolgeunabhängig mit Rundungstoleranz, sodass keine falschen Disk-Konflikte mehr erscheinen.",
+          ],
+          tip: "Tipp: Nutzen Sie am Ende Ihrer Arbeit 'Speichern & Programm beenden', um den 100 %-Speicherstatus live zu sehen.",
+          diagram: "save_exit",
+        },
+        {
           id: "analytics",
-          priority: "Priorität 10 · Qualitätskontrolle",
-          title: "10. Analytik: Klassen-Balance, Bildabmessungen & Dateigrößen",
+          priority: "Priorität 11 · Qualitätskontrolle",
+          title: "11. Analytik: Klassen-Balance, Bildabmessungen & Dateigrößen",
           summary:
             "Prüfen Sie Split-Verhältnisse, Klassenungleichgewicht, Bildanzahl nach Auflösung (B×H) sowie Min/Ø/Max-Dateigröße für train, val, test und gesamt.",
           bullets: [
@@ -1873,8 +1903,8 @@ const I18N = {
         },
         {
           id: "sync_theme",
-          priority: "Priorität 11 · Sync, Panels (+), Sauberer Header & Sprachen",
-          title: "11. Zwei-Wege-Sync, Panels-Menü (+), Hell/Dunkel & EN / DE / FA",
+          priority: "Priorität 12 · Sync, Panels (+), Sauberer Header & Sprachen",
+          title: "12. Zwei-Wege-Sync, Panels-Menü (+), Hell/Dunkel & EN / DE / FA",
           summary:
             "Automatische Erkennung manueller Ordner-Änderungen beim Öffnen, mehrsprachiges Panels-Menü (+ Kuratieren / Analysieren), aufgeräumter Header und EN/DE/FA-Unterstützung.",
           bullets: [
@@ -2556,11 +2586,11 @@ const I18N = {
         {
           id: "viewer",
           priority: "اولویت ۷ · نمایش تمام‌کادر، لیبل‌گذاری دقیق و برش تصویر",
-          title: "۷. نمایش کامل تصویر، قفل لیبل داخل کادر، شمارنده و برش هوشمند (Crop)",
+          title: "۷. ترتیب ثابت نمایش، پیمایش پیوسته، نمایش تمام‌کادر، قفل لیبل و برش (Crop)",
           summary:
-            "با کلیک روی هر تصویر کل کادر به‌صورت وسط‌چین و کامل (مقیاس ۹۰٪ بدون نیاز به زوم‌اوت) باز می‌شود، لیبل‌ها از مرز تصویر خارج نمی‌شوند و ابزار برش از حالت Full شروع می‌شود:",
+            "ترتیب نمایش پیش‌فرض دیتاست همیشه ثابت است (با بستن برنامه، ویرایش/افزودن/حذف باکس یا برش عکس به‌هم نمی‌ریزد) و جابه‌جایی بین عکس‌ها دقیقاً ۱ ← ۲ ← ۳ ← … بدون پرش و بدون توقف روی تصویر ۲۱۰ انجام می‌شود:",
           bullets: [
-            "گام ۱ — نمایش تمام‌کادر خودکار: با باز کردن هر عکس یا حرکت به عکس بعدی/قبلی در هر دو حالت Explore و Annotate، کل تصویر با حاشیه امن دیده می‌شود و گوشه پایین شماره دقیق (تصویر X از Y) نمایش داده می‌شود.",
+            "گام ۱ — ترتیب ثابت و پیمایش پیوسته بدون توقف: با کلیک روی هر عکس، کل تصویر با مقیاس ۹۰٪ وسط‌چین باز می‌شود و با فلش‌های بعدی/قبلی دقیقاً یکی‌یکی از ابتدای دیتاست تا آخرین عکس (بدون پرش از ۱۵۰ به ۲۱۰ و بدون قطع‌شدن فلش جلو) پیش می‌روید.",
             "گام ۲ — ورود به حالت ویرایش: روی دکمه نارنجی مداد (گوشه بالا سمت راست) بزنید یا در پنل سمت راست به تب Annotate بروید.",
             "گام ۳ — کشیدن و ویرایش باکس‌ها (قفل در مرز تصویر): هنگام رسم، جابه‌جایی (بدون کوچک‌شدن باکس در لبه‌ها) و تغییر اندازه باکس‌ها، نقاط کلیدی و چندضلعی‌ها، مختصات هم در مرورگر و هم هنگام ذخیره در بک‌اند دقیقاً در بازه [0, 1] قفل می‌شوند تا لیبل از تصویر خارج نشود.",
             "گام ۴ — برش تصویر (آیکون برش کنار مداد): کادر برش از ابتدا روی حالت Full (تمام تصویر با هر ۸ دستگیره واضح) باز می‌شود. باکس‌های باقی‌مانده دقیق تنظیم می‌شوند، باکس‌های بیرون کادر با اعلان حذف می‌شوند و برای باکس نیمه‌بریده از شما می‌پرسد بماند یا پاک شود.",
@@ -2599,9 +2629,24 @@ const I18N = {
           diagram: "duplicates",
         },
         {
+          id: "save_exit",
+          priority: "اولویت ۱۰ · ذخیره مطمئن و خروج امن",
+          title: "۱۰. دکمه ذخیره / خروج، ذخیره خودکار هنگام بستن مرورگر و محافظت Ctrl+C در CMD",
+          summary:
+            "مطمئن شوید تمام تغییرات باکس‌ها، برش‌ها و کلاس‌ها قبل از بستن برنامه به‌طور کامل روی برنامه و (در صورت روشن بودن Sync) روی دیسک ثبت می‌شوند — چه با دکمه ذخیره، چه با بستن تب مرورگر و چه با Ctrl+C در CMD.",
+          bullets: [
+            "دکمه «ذخیره / خروج» در نوار بالا: وضعیت Sync و زمان تقریبی ذخیره را پیش‌بینی می‌کند و دو گزینه دارد: «ذخیره تمام تغییرات» (باقی ماندن در برنامه) یا «ذخیره و بستن کامل برنامه» (ثبت ۱۰۰٪ تغییرات با نوار پیشرفت و ETA و سپس بستن ایمن وب‌سایت و CMD).",
+            "ذخیره خودکار هنگام بستن وب‌سایت: وقتی تب مرورگر را ببندید (بدون تداخل با رفرش F5)، در پس‌زمینه تمام تغییرات را ذخیره می‌کند (اگر Sync روشن باشد روی دیسک + برنامه، وگرنه فقط روی برنامه) و سپس سرور و پنجره CMD به‌صورت تمیز بسته می‌شوند.",
+            "محافظت Ctrl+C در CMD / PowerShell / لینوکس: با زدن Ctrl+C برنامه ناگهانی بسته نمی‌شود؛ ابتدا نوار پیشرفت زنده همراه با زمان تقریبی باقی‌مانده (ETA) نمایش داده می‌شود و پس از ثبت موفق تغییرات و پیام موفقیت‌آمیز، برنامه به‌صورت امن بسته می‌شود.",
+            "مقایسه هوشمند و بدون خطای کاذب Sync: هنگام باز کردن دیتاست، مقایسه لیبل‌های دیسک و برنامه مستقل از ترتیب باکس‌ها و خطای رندشدن ۶ رقم اعشار YOLO انجام می‌شود تا دیگر هشدار تفاوتِ اشتباه نمایش داده نشود.",
+          ],
+          tip: "نکته: در پایان کار، دکمه «ذخیره و بستن کامل برنامه» بهترین راه برای اطمینان ۱۰۰ درصدی از ثبت تمام تغییرات پیش از خروج است.",
+          diagram: "save_exit",
+        },
+        {
           id: "analytics",
-          priority: "اولویت ۱۰ · کنترل کیفیت دیتاست",
-          title: "۱۰. داشبورد تحلیل و آمار: کلاس‌ها، ابعاد تصاویر و حجم فایل‌ها (Min / Avg / Max)",
+          priority: "اولویت ۱۱ · کنترل کیفیت دیتاست",
+          title: "۱۱. داشبورد تحلیل و آمار: کلاس‌ها، ابعاد تصاویر و حجم فایل‌ها (Min / Avg / Max)",
           summary:
             "نمای جامع از سلامت دیتاست شامل نسبت train/val/test، تعادل کلاس‌ها، تعداد تصاویر به تفکیک ابعاد (عرض × ارتفاع) و کمترین/میانگین/بیشترین حجم تصاویر در هر بخش و کل.",
           bullets: [
@@ -2614,8 +2659,8 @@ const I18N = {
         },
         {
           id: "sync_theme",
-          priority: "اولویت ۱۱ · همگام‌سازی، منوی پنل‌ها (+)، ظاهر و زبان‌ها",
-          title: "۱۱. همگام‌سازی دوطرفه، منوی پنل‌ها (+)، تم روشن/تاریک و پشتیبانی کامل ۳ زبان",
+          priority: "اولویت ۱۲ · همگام‌سازی، منوی پنل‌ها (+)، ظاهر و زبان‌ها",
+          title: "۱۲. همگام‌سازی دوطرفه، منوی پنل‌ها (+)، تم روشن/تاریک و پشتیبانی کامل ۳ زبان",
           summary:
             "تشخیص خودکار مغایرت پوشه هنگام باز کردن دیتاست، ترجمه منوی پنل‌ها (+ Curate / Analyze)، هدر تمیز محلی (بدون دیسکورد و Explore Enterprise) و پشتیبانی سه‌زبانه در تمام بخش‌ها.",
           bullets: [
@@ -2754,6 +2799,11 @@ function renderDocDiagram(type, p, lang) {
       dupMax: "MAX · Deep AI",
       dupProg: "Progress 68% · Live ETA · Cancel",
       dupExit: "Grouped Results ⇄ 1-Click Exit",
+      seTitle: "Safe Save & Shutdown Protection",
+      seBtn: "Save / Exit Button",
+      seTab: "Browser Close Auto-Save",
+      seCmd: "CMD Ctrl+C Progress + ETA",
+      seOk: "Sync ON → App + Disk  |  Sync OFF → App Only",
     },
     de: {
       folder: "Lokaler Ordner",
@@ -2810,6 +2860,11 @@ function renderDocDiagram(type, p, lang) {
       dupMax: "MAX · Deep AI",
       dupProg: "Fortschritt 68% · ETA · Abbrechen",
       dupExit: "Gruppen nebeneinander ⇄ 1-Klick Zurück",
+      seTitle: "Sicheres Speichern & Beenden",
+      seBtn: "Speichern / Beenden",
+      seTab: "Auto-Save beim Tab-Schließen",
+      seCmd: "CMD Strg+C Fortschritt + ETA",
+      seOk: "Sync EIN → App + Disk  |  Sync AUS → Nur App",
     },
     fa: {
       folder: "پوشه محلی هارد",
@@ -2866,6 +2921,11 @@ function renderDocDiagram(type, p, lang) {
       dupMax: "MAX · هوش مصنوعی",
       dupProg: "پیشرفت ۶۸٪ · زمان تقریبی · لغو",
       dupExit: "نمایش گروهی ⇄ بازگشت با ۱ کلیک",
+      seTitle: "ذخیره مطمئن و محافظت هنگام خروج",
+      seBtn: "دکمه ذخیره / خروج",
+      seTab: "ذخیره خودکار بستن مرورگر",
+      seCmd: "نوار پیشرفت Ctrl+C در CMD",
+      seOk: "Sync روشن ← برنامه + دیسک  |  خاموش ← فقط برنامه",
     },
   }[lang] || {};
 
@@ -3135,6 +3195,25 @@ function renderDocDiagram(type, p, lang) {
     );
   }
 
+  if (type === "save_exit") {
+    return h(
+      "svg",
+      boxProps,
+      h("rect", { x: 14, y: 12, width: 392, height: 168, rx: 10, fill: p.svgBox, stroke: p.greenBorder, strokeWidth: 1.5 }),
+      tRtl({ x: 210, y: 34, textAnchor: "middle", fill: p.greenText, fontSize: 10.8, fontWeight: 800 }, lbl.seTitle),
+      h("rect", { x: 24, y: 48, width: 118, height: 42, rx: 7, fill: p.greenBg, stroke: p.greenBorder }),
+      tRtl({ x: 83, y: 73, textAnchor: "middle", fill: p.greenText, fontSize: 8.8, fontWeight: 700 }, lbl.seBtn),
+      h("rect", { x: 151, y: 48, width: 118, height: 42, rx: 7, fill: p.blueBg, stroke: p.blueBorder }),
+      tRtl({ x: 210, y: 73, textAnchor: "middle", fill: p.blueText, fontSize: 8.8, fontWeight: 700 }, lbl.seTab),
+      h("rect", { x: 278, y: 48, width: 118, height: 42, rx: 7, fill: p.accentBg, stroke: p.accentBorder }),
+      tRtl({ x: 337, y: 73, textAnchor: "middle", fill: p.accentText, fontSize: 8.8, fontWeight: 700 }, lbl.seCmd),
+      h("rect", { x: 28, y: 104, width: 364, height: 12, rx: 6, fill: p.trackBg }),
+      h("rect", { x: 28, y: 104, width: 364, height: 12, rx: 6, fill: p.green }),
+      h("rect", { x: 28, y: 128, width: 364, height: 36, rx: 8, fill: p.cardAlt, stroke: p.border }),
+      tRtl({ x: 210, y: 150, textAnchor: "middle", fill: p.text, fontSize: 9.6, fontWeight: 700 }, lbl.seOk)
+    );
+  }
+
   if (type === "analytics") {
     return h(
       "svg",
@@ -3235,7 +3314,14 @@ export function FoDocsHost() {
     return () => clearTimeout(timer);
   }, [open, targetSection]);
 
-  if (!open) return null;
+  if (!open) {
+    return h(
+      React.Fragment,
+      null,
+      h(FoSessionLifecycleGuard, null),
+      h(FoSaveExitModalHost, null)
+    );
+  }
 
   const fontFam = lang === "fa" ? "Tahoma, Segoe UI, sans-serif" : "inherit";
 
@@ -6732,6 +6818,588 @@ export function FoDuplicateModalHost({
               ),
             ]
       )
+    )
+  );
+}
+
+
+const SAVE_EXIT_I18N = {
+  en: {
+    headerBtn: "Save / Exit",
+    headerTitle: "Save all changes to App & Disk (if Sync ON) or cleanly shut down app & terminal",
+    title: "Save Changes & Safe Exit",
+    subtitle: "Guarantees all database edits and disk labels (when Sync is ON) are completely written before closing.",
+    loadingPlan: "Inspecting datasets & sync state...",
+    estPrefix: "Estimated save time:",
+    syncOnBadge: "Sync ON · App + Disk",
+    syncOffBadge: "Sync OFF · App Only",
+    dirtyCount: (n) => `${n} unsynced label file(s)`,
+    allClean: "Up to date",
+    saveOnlyBtn: "Save All Changes",
+    saveExitBtn: "Save & Shut Down App",
+    closeBtn: "Close",
+    savingTitle: "Saving & Verifying All Changes...",
+    etaLabel: "Est. remaining:",
+    savedSuccessTitle: "All changes saved successfully!",
+    savedSuccessDesc: (n, sec) => `Verified database persistence and synced ${n} disk label file(s) in ${sec}s.`,
+    shutdownDoneTitle: "All changes saved — Application closed safely",
+    shutdownDoneDesc: "The local server and CMD/terminal have shut down cleanly. You may now close this browser tab.",
+    autoCloseNote: "Note: Closing this browser tab directly or pressing Ctrl+C in CMD also automatically saves all changes before exiting.",
+    errorPrefix: "Save error:",
+  },
+  de: {
+    headerBtn: "Speichern / Beenden",
+    headerTitle: "Alle Änderungen in App & Disk (falls Sync EIN) speichern oder App & Terminal sauber beenden",
+    title: "Änderungen speichern & sicher beenden",
+    subtitle: "Stellt sicher, dass alle Datenbank- und Disk-Änderungen (bei aktivem Sync) vor dem Schließen vollständig geschrieben sind.",
+    loadingPlan: "Prüfe Datensätze & Sync-Status...",
+    estPrefix: "Geschätzte Dauer:",
+    syncOnBadge: "Sync EIN · App + Disk",
+    syncOffBadge: "Sync AUS · Nur App",
+    dirtyCount: (n) => `${n} geänderte Label-Datei(en)`,
+    allClean: "Aktuell",
+    saveOnlyBtn: "Alle Änderungen speichern",
+    saveExitBtn: "Speichern & Programm beenden",
+    closeBtn: "Schließen",
+    savingTitle: "Änderungen werden gespeichert & geprüft...",
+    etaLabel: "Restzeit ca.:",
+    savedSuccessTitle: "Alle Änderungen erfolgreich gespeichert!",
+    savedSuccessDesc: (n, sec) => `Datenbank geprüft und ${n} Disk-Label-Datei(en) in ${sec} Sek. synchronisiert.`,
+    shutdownDoneTitle: "Gespeichert — Programm sicher beendet",
+    shutdownDoneDesc: "Der lokale Server und das Terminal wurden sauber beendet. Sie können diesen Tab jetzt schließen.",
+    autoCloseNote: "Hinweis: Beim Schließen dieses Tabs oder bei Strg+C im Terminal werden Änderungen ebenfalls automatisch vor dem Beenden gespeichert.",
+    errorPrefix: "Speicherfehler:",
+  },
+  fa: {
+    headerBtn: "ذخیره / خروج",
+    headerTitle: "ذخیره مطمئن تمام تغییرات در برنامه و دیسک (در صورت روشن بودن Sync) یا بستن ایمن برنامه و CMD",
+    title: "ذخیره تمام تغییرات و خروج امن",
+    subtitle: "اطمینان می‌دهد پیش از بستن برنامه، تمام تغییرات در برنامه و (در صورت روشن بودن Sync) روی فایل‌های دیسک به‌طور کامل ثبت شوند.",
+    loadingPlan: "در حال بررسی دیتاست‌ها و وضعیت همگام‌سازی...",
+    estPrefix: "زمان تقریبی ذخیره:",
+    syncOnBadge: "Sync روشن · برنامه + دیسک",
+    syncOffBadge: "Sync خاموش · فقط برنامه",
+    dirtyCount: (n) => `${n} فایل لیبل در انتظار ثبت`,
+    allClean: "به‌روز است",
+    saveOnlyBtn: "ذخیره تمام تغییرات",
+    saveExitBtn: "ذخیره و بستن کامل برنامه",
+    closeBtn: "بستن",
+    savingTitle: "در حال ثبت و تأیید تمام تغییرات...",
+    etaLabel: "زمان تقریبی باقی‌مانده:",
+    savedSuccessTitle: "تمام تغییرات با موفقیت ذخیره شد!",
+    savedSuccessDesc: (n, sec) => `پایگاه‌داده تأیید و ${n} فایل لیبل روی دیسک در ${sec} ثانیه ثبت شد.`,
+    shutdownDoneTitle: "تمام تغییرات با موفقیت ذخیره شد — برنامه بسته شد",
+    shutdownDoneDesc: "سرور محلی و پنجره CMD به‌صورت امن بسته شدند. اکنون می‌توانید این تب مرورگر را ببندید.",
+    autoCloseNote: "نکته: در صورت بستن مستقیم تب مرورگر یا زدن Ctrl+C در CMD نیز تمام تغییرات قبل از خروج به‌صورت خودکار ذخیره می‌شوند.",
+    errorPrefix: "خطا در ذخیره‌سازی:",
+  },
+};
+
+function _getActiveDatasetFromUrl() {
+  try {
+    const m = window.location.pathname.match(/^\/datasets\/([^/?#]+)/);
+    if (m && m[1]) return decodeURIComponent(m[1]);
+  } catch (_e) {}
+  return null;
+}
+
+function _getOrCreateTabId() {
+  try {
+    let tid = window.sessionStorage.getItem("fo_studio_tab_id");
+    if (!tid) {
+      tid = `tab_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+      window.sessionStorage.setItem("fo_studio_tab_id", tid);
+    }
+    return tid;
+  } catch (_e) {
+    return `tab_${Date.now().toString(36)}`;
+  }
+}
+
+export function FoSessionLifecycleGuard() {
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.__foLifecycleGuardMounted) return;
+    window.__foLifecycleGuardMounted = true;
+
+    const tabId = _getOrCreateTabId();
+    const sendHeartbeat = () => {
+      if (window.__foShutdownDone) return;
+      const ds = _getActiveDatasetFromUrl();
+      fetch("/disk-dataset/client/heartbeat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tab_id: tabId, dataset: ds }),
+        keepalive: true,
+      }).catch(() => {});
+    };
+
+    sendHeartbeat();
+    const timer = setInterval(sendHeartbeat, 5000);
+
+    const onCloseSignal = () => {
+      if (window.__foShutdownDone) return;
+      const ds = _getActiveDatasetFromUrl();
+      const payload = JSON.stringify({ tab_id: tabId, dataset: ds });
+      try {
+        if (navigator.sendBeacon) {
+          const blob = new Blob([payload], { type: "application/json" });
+          navigator.sendBeacon("/disk-dataset/client/tab-close", blob);
+          return;
+        }
+      } catch (_e) {}
+      try {
+        fetch("/disk-dataset/client/tab-close", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: payload,
+          keepalive: true,
+        }).catch(() => {});
+      } catch (_e) {}
+    };
+
+    window.addEventListener("pagehide", onCloseSignal);
+    window.addEventListener("beforeunload", onCloseSignal);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("pagehide", onCloseSignal);
+      window.removeEventListener("beforeunload", onCloseSignal);
+      window.__foLifecycleGuardMounted = false;
+    };
+  }, []);
+
+  return null;
+}
+
+export function FoSaveExitHeaderButton() {
+  const [lang] = useFoLang();
+  const mode = useFoThemeMode();
+  const p = getFoPalette(mode);
+  const tr = SAVE_EXIT_I18N[lang] || SAVE_EXIT_I18N.en;
+
+  return h(
+    "button",
+    {
+      type: "button",
+      "data-cy": "header-save-exit-btn",
+      title: tr.headerTitle,
+      onClick: () => window.dispatchEvent(new CustomEvent("fo-save-exit-open")),
+      style: {
+        height: 32,
+        padding: "0 11px",
+        borderRadius: 8,
+        border: `1px solid ${p.greenBorder}`,
+        background: p.greenBg,
+        color: p.greenText,
+        fontSize: 12,
+        fontWeight: 800,
+        cursor: "pointer",
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 6,
+        whiteSpace: "nowrap",
+        marginInlineEnd: 6,
+        fontFamily: lang === "fa" ? "Tahoma, Vazirmatn, sans-serif" : "inherit",
+      },
+    },
+    h(
+      "svg",
+      { width: 14, height: 14, viewBox: "0 0 24 24", fill: "currentColor", "aria-hidden": "true" },
+      h("path", {
+        d: "M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z",
+      })
+    ),
+    tr.headerBtn
+  );
+}
+
+export function FoSaveExitModalHost() {
+  const [open, setOpen] = useState(false);
+  const [lang] = useFoLang();
+  const mode = useFoThemeMode();
+  const p = getFoPalette(mode);
+  const baseTr = getTranslations(lang);
+  const tr = SAVE_EXIT_I18N[lang] || SAVE_EXIT_I18N.en;
+
+  const [plan, setPlan] = useState(null);
+  const [planLoading, setPlanLoading] = useState(false);
+  const [job, setJob] = useState(null);
+  const [shutdownDone, setShutdownDone] = useState(false);
+
+  const loadPlan = useCallback(() => {
+    setPlanLoading(true);
+    fetch("/disk-dataset/save-plan")
+      .then((r) => r.json())
+      .then((data) => {
+        if (data && data.ok) setPlan(data);
+      })
+      .catch(() => {})
+      .finally(() => setPlanLoading(false));
+  }, []);
+
+  useEffect(() => {
+    const onOpen = () => {
+      setJob(null);
+      setShutdownDone(false);
+      setOpen(true);
+      loadPlan();
+    };
+    window.addEventListener("fo-save-exit-open", onOpen);
+    return () => window.removeEventListener("fo-save-exit-open", onOpen);
+  }, [loadPlan]);
+
+  useEffect(() => {
+    if (!job || !job.job_id || job.status !== "running") return;
+    let alive = true;
+    const timer = setInterval(() => {
+      fetch(`/disk-dataset/save-status?job_id=${encodeURIComponent(job.job_id)}`)
+        .then((r) => r.json())
+        .then((data) => {
+          if (!alive || !data || !data.ok) return;
+          setJob(data);
+          if (data.status === "completed") {
+            if (data.shutdown_scheduled) {
+              window.__foShutdownDone = true;
+              setShutdownDone(true);
+            } else {
+              loadPlan();
+            }
+          }
+        })
+        .catch(() => {});
+    }, 280);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [job?.job_id, job?.status, loadPlan]);
+
+  const startSave = (shutdownAfter) => {
+    setJob({ status: "running", progress: 4, eta_sec: plan?.est_sec ?? 1.0, message: tr.savingTitle });
+    fetch("/disk-dataset/save-start", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ dataset: null, shutdown_after: Boolean(shutdownAfter) }),
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (!data || !data.ok) {
+          setJob({ status: "failed", error: data?.error || "Failed to start save" });
+          return;
+        }
+        setJob(data);
+      })
+      .catch((err) => setJob({ status: "failed", error: String(err) }));
+  };
+
+  if (!open) return null;
+
+  const isRunning = job?.status === "running";
+  const pct = Math.max(0, Math.min(100, Math.round(job?.progress || 0)));
+
+  return h(
+    "div",
+    {
+      "data-cy": "save-exit-backdrop",
+      onClick: (ev) => {
+        if (ev.target === ev.currentTarget && !isRunning && !shutdownDone) setOpen(false);
+      },
+      style: {
+        position: "fixed",
+        inset: 0,
+        zIndex: 100000,
+        background: "rgba(0,0,0,0.65)",
+        backdropFilter: "blur(3px)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 16,
+      },
+    },
+    h(
+      "div",
+      {
+        dir: baseTr.dir,
+        "data-cy": "save-exit-dialog",
+        onClick: (ev) => ev.stopPropagation(),
+        style: {
+          width: "min(580px, 95vw)",
+          maxHeight: "88vh",
+          overflowY: "auto",
+          borderRadius: 14,
+          border: `1px solid ${p.border}`,
+          background: p.cardBg,
+          color: p.text,
+          boxShadow: p.shadow,
+          padding: "18px 20px",
+          display: "flex",
+          flexDirection: "column",
+          gap: 13,
+          fontFamily: lang === "fa" ? "Tahoma, Vazirmatn, sans-serif" : "inherit",
+        },
+      },
+      h(
+        "div",
+        { style: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 } },
+        h(
+          "div",
+          { style: { display: "flex", flexDirection: "column", gap: 4 } },
+          h("div", { style: { fontSize: 16.5, fontWeight: 800 } }, tr.title),
+          h("div", { style: { fontSize: 12.2, color: p.textMuted } }, tr.subtitle)
+        ),
+        !isRunning &&
+          !shutdownDone &&
+          h(
+            "button",
+            {
+              type: "button",
+              "data-cy": "save-exit-close",
+              onClick: () => setOpen(false),
+              style: {
+                width: 30,
+                height: 30,
+                borderRadius: 8,
+                border: `1px solid ${p.border}`,
+                background: p.cardAlt,
+                color: p.text,
+                fontSize: 16,
+                fontWeight: 700,
+                cursor: "pointer",
+              },
+            },
+            "×"
+          )
+      ),
+      planLoading &&
+        !isRunning &&
+        h("div", { style: { fontSize: 12.5, color: p.textMuted } }, tr.loadingPlan),
+      plan &&
+        !shutdownDone &&
+        h(
+          "div",
+          { style: { display: "flex", flexDirection: "column", gap: 7 } },
+          h(
+            "div",
+            { style: { fontSize: 12.5, fontWeight: 800, color: p.blueText } },
+            `${tr.estPrefix} ~${_formatDurationHuman(plan.est_sec || 1, lang)}`
+          ),
+          (plan.datasets || []).map((ds) =>
+            h(
+              "div",
+              {
+                key: ds.name,
+                style: {
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  flexWrap: "wrap",
+                  gap: 6,
+                  padding: "7px 10px",
+                  borderRadius: 8,
+                  border: `1px solid ${p.borderSoft}`,
+                  background: p.cardAlt,
+                  fontSize: 12,
+                },
+              },
+              h("span", { style: { fontWeight: 700 } }, ds.name),
+              h(
+                "div",
+                { style: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" } },
+                h(
+                  "span",
+                  {
+                    style: {
+                      padding: "2px 7px",
+                      borderRadius: 99,
+                      border: `1px solid ${ds.sync_enabled ? p.greenBorder : p.border}`,
+                      background: ds.sync_enabled ? p.greenBg : p.cardBg,
+                      color: ds.sync_enabled ? p.greenText : p.textMuted,
+                      fontSize: 11,
+                      fontWeight: 700,
+                    },
+                  },
+                  ds.sync_enabled ? tr.syncOnBadge : tr.syncOffBadge
+                ),
+                ds.sync_enabled &&
+                  h(
+                    "span",
+                    {
+                      style: {
+                        fontSize: 11,
+                        fontWeight: 700,
+                        color: ds.modified_labels_count > 0 ? p.amberText : p.greenText,
+                      },
+                    },
+                    ds.modified_labels_count > 0 ? tr.dirtyCount(ds.modified_labels_count) : tr.allClean
+                  )
+              )
+            )
+          )
+        ),
+      isRunning &&
+        h(
+          "div",
+          {
+            "data-cy": "save-progress-panel",
+            style: {
+              padding: "13px 14px",
+              borderRadius: 10,
+              border: `1px solid ${p.blueBorder}`,
+              background: p.cardAlt,
+              display: "flex",
+              flexDirection: "column",
+              gap: 8,
+            },
+          },
+          h(
+            "div",
+            { style: { display: "flex", alignItems: "center", justifyContent: "space-between" } },
+            h("span", { style: { fontSize: 13.5, fontWeight: 800, color: p.blueText } }, tr.savingTitle),
+            h("span", { style: { fontSize: 14.5, fontWeight: 900 } }, `${pct}%`)
+          ),
+          h(
+            "div",
+            { style: { width: "100%", height: 10, borderRadius: 99, background: p.trackBg, overflow: "hidden" } },
+            h("div", {
+              className: "fo-dup-pulse",
+              style: {
+                width: `${Math.max(4, pct)}%`,
+                height: "100%",
+                borderRadius: 99,
+                background: `linear-gradient(90deg, ${p.green}, ${p.blue})`,
+                transition: "width 0.2s ease",
+              },
+            })
+          ),
+          h(
+            "div",
+            { style: { display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 6, fontSize: 11.8, color: p.textMuted } },
+            h("span", null, job.message || ""),
+            h("span", null, `${tr.etaLabel} ${_formatDurationHuman(job.eta_sec ?? 0, lang)}`)
+          )
+        ),
+      job?.status === "completed" &&
+        !shutdownDone &&
+        h(
+          "div",
+          {
+            "data-cy": "save-success-banner",
+            style: {
+              padding: "11px 13px",
+              borderRadius: 10,
+              border: `1px solid ${p.greenBorder}`,
+              background: p.greenBg,
+              color: p.greenText,
+              display: "flex",
+              flexDirection: "column",
+              gap: 3,
+            },
+          },
+          h("div", { style: { fontWeight: 800, fontSize: 13.5 } }, `✓ ${tr.savedSuccessTitle}`),
+          h(
+            "div",
+            { style: { fontSize: 12 } },
+            tr.savedSuccessDesc(job.result?.synced_label_files ?? 0, job.result?.elapsed_sec ?? 0)
+          )
+        ),
+      shutdownDone &&
+        h(
+          "div",
+          {
+            "data-cy": "save-shutdown-done",
+            style: {
+              padding: "14px 16px",
+              borderRadius: 10,
+              border: `1px solid ${p.greenBorder}`,
+              background: p.greenBg,
+              color: p.greenText,
+              display: "flex",
+              flexDirection: "column",
+              gap: 5,
+            },
+          },
+          h("div", { style: { fontWeight: 900, fontSize: 14.5 } }, `✓ ${tr.shutdownDoneTitle}`),
+          h("div", { style: { fontSize: 12.5 } }, tr.shutdownDoneDesc)
+        ),
+      job?.status === "failed" &&
+        h(
+          "div",
+          {
+            style: {
+              padding: "10px 12px",
+              borderRadius: 8,
+              border: `1px solid ${p.redBorder}`,
+              background: p.redBg,
+              color: p.redText,
+              fontSize: 12.5,
+            },
+          },
+          `${tr.errorPrefix} ${job.error}`
+        ),
+      !shutdownDone &&
+        h("div", { style: { fontSize: 11.5, color: p.textSubtle } }, tr.autoCloseNote),
+      !isRunning &&
+        !shutdownDone &&
+        h(
+          "div",
+          { style: { display: "flex", justifyContent: "flex-end", gap: 8, flexWrap: "wrap", paddingTop: 4 } },
+          h(
+            "button",
+            {
+              type: "button",
+              onClick: () => setOpen(false),
+              style: {
+                padding: "8px 13px",
+                borderRadius: 8,
+                border: `1px solid ${p.border}`,
+                background: p.cardAlt,
+                color: p.text,
+                fontSize: 12.5,
+                fontWeight: 700,
+                cursor: "pointer",
+              },
+            },
+            tr.closeBtn
+          ),
+          h(
+            "button",
+            {
+              type: "button",
+              "data-cy": "save-only-btn",
+              onClick: () => startSave(false),
+              style: {
+                padding: "8px 14px",
+                borderRadius: 8,
+                border: `1px solid ${p.blueBorder}`,
+                background: p.blue,
+                color: "#ffffff",
+                fontSize: 12.5,
+                fontWeight: 800,
+                cursor: "pointer",
+              },
+            },
+            tr.saveOnlyBtn
+          ),
+          h(
+            "button",
+            {
+              type: "button",
+              "data-cy": "save-and-exit-btn",
+              onClick: () => startSave(true),
+              style: {
+                padding: "8px 16px",
+                borderRadius: 8,
+                border: `1px solid ${p.greenBorder}`,
+                background: p.green,
+                color: "#ffffff",
+                fontSize: 12.5,
+                fontWeight: 800,
+                cursor: "pointer",
+              },
+            },
+            tr.saveExitBtn
+          )
+        )
     )
   );
 }

@@ -31,6 +31,13 @@ from fiftyone.server.duplicate_finder import (
     start_duplicate_scan_job,
     start_max_setup_job,
 )
+from fiftyone.server.safe_shutdown import (
+    estimate_save_plan,
+    get_save_job_status,
+    record_client_heartbeat,
+    record_client_tab_close,
+    start_save_job,
+)
 
 
 class DiskDatasetFormats(HTTPEndpoint):
@@ -119,6 +126,7 @@ class DiskDatasetSamplePosition(HTTPEndpoint):
         stages = data.get("view") or None
         filters = data.get("filters") or None
         saved_view_slug = data.get("saved_view_slug") or None
+        include_window = bool(data.get("include_window", True))
         res = await asyncio.to_thread(
             get_sample_position,
             dataset_name,
@@ -126,6 +134,7 @@ class DiskDatasetSamplePosition(HTTPEndpoint):
             stages,
             filters,
             saved_view_slug,
+            include_window,
         )
         return JSONResponse(res)
 
@@ -278,6 +287,61 @@ class DiskDatasetDuplicateSetupMaxStatus(HTTPEndpoint):
         return JSONResponse({"ok": True, "job": res})
 
 
+class DiskDatasetSavePlan(HTTPEndpoint):
+    @decorators.route
+    async def get(self, request: Request) -> JSONResponse:
+        dataset_name = request.query_params.get("dataset") or None
+        res = await asyncio.to_thread(estimate_save_plan, dataset_name)
+        return JSONResponse(res)
+
+
+class DiskDatasetSaveStart(HTTPEndpoint):
+    @decorators.route
+    async def post(self, request: Request, data: dict) -> JSONResponse:
+        dataset_name = data.get("dataset") or None
+        shutdown_after = bool(data.get("shutdown_after", False))
+        res = start_save_job(
+            dataset_name=dataset_name,
+            shutdown_after=shutdown_after,
+            terminal_echo=True,
+        )
+        return JSONResponse(res)
+
+
+class DiskDatasetSaveStatus(HTTPEndpoint):
+    @decorators.route
+    async def get(self, request: Request) -> JSONResponse:
+        job_id = request.query_params.get("job_id", "")
+        res = get_save_job_status(job_id)
+        return JSONResponse(res, status_code=200 if res.get("ok") else 404)
+
+
+class DiskDatasetClientHeartbeat(HTTPEndpoint):
+    @decorators.route
+    async def post(self, request: Request, data: dict) -> JSONResponse:
+        tab_id = str(data.get("tab_id") or "")
+        dataset_name = data.get("dataset") or None
+        res = record_client_heartbeat(tab_id, dataset_name)
+        return JSONResponse(res)
+
+
+class DiskDatasetClientTabClose(HTTPEndpoint):
+    async def post(self, request: Request) -> JSONResponse:
+        import json as _json
+
+        data: dict = {}
+        try:
+            raw = await request.body()
+            if raw:
+                data = _json.loads(raw.decode("utf-8", errors="ignore"))
+        except Exception:
+            data = {}
+        tab_id = str(data.get("tab_id") or "")
+        dataset_name = data.get("dataset") or None
+        res = record_client_tab_close(tab_id, dataset_name)
+        return JSONResponse(res)
+
+
 DiskDatasetRoutes = [
     ("/disk-dataset/formats", DiskDatasetFormats),
     ("/disk-dataset/datasets", DiskDatasetList),
@@ -293,6 +357,11 @@ DiskDatasetRoutes = [
     ("/disk-dataset/duplicates/cancel", DiskDatasetDuplicateCancel),
     ("/disk-dataset/duplicates/setup-max", DiskDatasetDuplicateSetupMax),
     ("/disk-dataset/duplicates/setup-max-status", DiskDatasetDuplicateSetupMaxStatus),
+    ("/disk-dataset/save-plan", DiskDatasetSavePlan),
+    ("/disk-dataset/save-start", DiskDatasetSaveStart),
+    ("/disk-dataset/save-status", DiskDatasetSaveStatus),
+    ("/disk-dataset/client/heartbeat", DiskDatasetClientHeartbeat),
+    ("/disk-dataset/client/tab-close", DiskDatasetClientTabClose),
     ("/disk-dataset/sync-status", DiskDatasetSyncStatus),
     ("/disk-dataset/sync-apply", DiskDatasetSyncApply),
     ("/disk-dataset/browse", DiskDatasetBrowse),

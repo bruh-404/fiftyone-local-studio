@@ -39,7 +39,7 @@ elif [[ $# -gt 0 ]]; then
   FORWARD_CLI=1
 fi
 
-CLI_BOOT="import sys; from fiftyone.core.cli import main; sys.argv[0] = 'fiftyone'; sys.exit(main())"
+CLI_BOOT="import sys; from fiftyone.server.safe_shutdown import run_cli_with_safe_shutdown; sys.exit(run_cli_with_safe_shutdown())"
 
 if [[ "$FORWARD_CLI" -eq 1 ]]; then
   EXEC_ARGS=("$@")

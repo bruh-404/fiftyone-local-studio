@@ -20,7 +20,7 @@ import strawberry as gql
 from bson import ObjectId, json_util
 
 import fiftyone as fo
-import fiftyone.brain as fob  # pylint: disable=import-error,no-name-in-module
+import fiftyone.brain as fob
 import fiftyone.constants as foc
 import fiftyone.core.context as focx
 import fiftyone.core.dataset as fod
@@ -154,11 +154,7 @@ class BrainRunConfig(RunConfig):
 @gql.type
 class BrainRun(Run):
     config: t.Optional[BrainRunConfig]
-    #: Whether the run's results have been saved.
     ready: t.Optional[bool]
-    #: Why this run cannot be used, when that is knowable WITHOUT loading its
-    #: results — a config class that no longer imports (a rename the run
-    #: predates), or a malformed run document.
     error: t.Optional[str]
 
 
@@ -289,8 +285,6 @@ class Dataset:
     default_group_slice: t.Optional[str]
     media_type: t.Optional[str]
     parent_media_type: t.Optional[str]
-    #: Where each media source the browser can address by path is, by
-    #: source id; read once per dataset load
     media_sources: t.Optional[JSON] = None
     mask_targets: t.List[NamedTargets]
     default_mask_targets: t.Optional[t.List[Target]]
@@ -393,7 +387,6 @@ class Dataset:
         )
         doc["group_media_types"] = []
         doc["default_skeletons"] = doc.get("default_skeletons", None)
-        # gql private fields must always be present
         doc.setdefault("frame_collection_name", None)
 
         return doc
@@ -639,9 +632,6 @@ def _flatten_fields(
     for field in fields:
         key = field.pop("name", None)
         if key is None:
-            # Issues with concurrency can cause this to happen.
-            # Until it's fixed, just ignore these fields to avoid throwing hard
-            # errors when loading in the app.
             logging.debug("Skipping field with no name: %s", field)
             continue
         field_path = path + [key]
@@ -701,10 +691,6 @@ async def serialize_dataset(
 
         collection = dataset.view()
         if view is not None:
-            # unique id for the relay global store
-            #
-            # until a schema is with respect to a view and not a dataset this
-            # is required
             data.id = ObjectId()
             if view._dataset != dataset:
                 d = view._dataset._serialize()

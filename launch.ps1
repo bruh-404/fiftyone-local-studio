@@ -51,7 +51,7 @@ if ($rawArgs.Count -eq 1 -and $rawArgs[0] -match "^\d+$") {
     $forwardCli = $true
 }
 
-$cliBootstrap = "import sys; from fiftyone.core.cli import main; sys.argv[0] = 'fiftyone'; sys.exit(main())"
+$cliBootstrap = "import sys; from fiftyone.server.safe_shutdown import run_cli_with_safe_shutdown; sys.exit(run_cli_with_safe_shutdown())"
 
 if ($forwardCli) {
     $execArgs = @($rawArgs)

@@ -47,6 +47,7 @@ def main() -> int:
         ("starlette", "starlette"),
         ("fiftyone.server.disk_sync", "disk_sync"),
         ("fiftyone.server.duplicate_finder", "duplicate_finder"),
+        ("fiftyone.server.safe_shutdown", "safe_shutdown"),
         ("fiftyone.server.routes.disk_dataset", "disk_dataset routes"),
     ]
     if os.name != "nt":

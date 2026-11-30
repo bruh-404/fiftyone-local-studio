@@ -77,7 +77,6 @@ async def add_event_listener(
 
             for _, event in events:
                 if isinstance(event, StateUpdate):
-                    # we copy here as this is a shared object
                     event = StateUpdate(state=event.state.serialize())
 
                 yield ServerSentEvent(

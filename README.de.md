@@ -29,37 +29,42 @@ Alle Abläufe laufen **100 % lokal** auf Ihrem Rechner – keine Bilder oder Ann
 1. **Lokaler Ordner-Browser & Auto-Erkennung beim Import**
    - Durchsuchen Sie lokale Festplattenordner direkt über die Startseite (`+ Datensatz`).
    - Erkennt automatisch **YOLOv5 / YOLOv8** (`data.yaml`), **COCO** (JSON), **Pascal VOC** (XML), **Klassifikations-Ordner** sowie **reine Bildverzeichnisse**.
-2. **Zwei-Wege-Disk-Sync & Konfliktprüfung beim Öffnen**
+2. **Zwei-Wege-Disk-Sync & präzise Konfliktprüfung (ohne Fehlalarme)**
    - Synchronisiert Änderungen in der App direkt mit `data.yaml`, `.txt`, `.json` oder `.xml` auf der Festplatte.
    - Gelöschte Bilder wandern bei aktivem Sync sicher in den **Windows-Papierkorb** (bzw. Papierkorb unter Linux via `send2trash`).
-   - Erkennt manuelle Änderungen auf Disk beim Öffnen automatisch und bietet **Disk → App**, **App → Disk** oder **Sync AUS** an.
+   - Vergleicht Labels reihenfolgeunabhängig mit Rundungstoleranz (keine Fehlalarme mehr durch 6-stellige YOLO-Rundung) und bietet bei echten Disk-Änderungen **Disk → App**, **App → Disk** oder **Sync AUS** an.
 3. **Intelligentes Bild-Zuschneiden (Crop) mit automatischer Box-Anpassung**
    - Startet standardmäßig im **Full-Modus** (`0, 0, B, H`) mit vollständig sichtbaren Ziehpunkten; Zuschneiden per Mausrahmen oder exakten Pixelwerten (`X / Y / B / H`).
    - Berechnet alle Box-Koordinaten pixelgenau neu; warnt vorab bei **angeschnittenen Boxen** (Behalten vs. Löschen) und meldet automatisch entfernte Boxen außerhalb des Ausschnitts per Benachrichtigung.
    - Sofortige Aktualisierung von Bild, Abmessungen und Boxen direkt im geöffneten Viewer inklusive persistentem Cache-Busting und `no-store`-Headern für zuverlässige Anzeige nach einem Neustart.
-4. **Vollbild-Ansicht im Viewer & Begrenzung von Labels innerhalb des Bildes**
+4. **Feste Reihenfolge, lückenloser Vollbild-Viewer & strikte Label-Grenzen**
+   - **Feste Standard-Reihenfolge & lückenloses Blättern (`1 → 2 → 3 → …`):** Deterministische Standard-Sortierung bleibt bei Neustarts, Box-Änderungen und Crop unverändert; servergestützte Navigationsfenster verhindern Sprünge (z. B. `150 → 210`) und das Ausblenden des Weiter-Pfeils ab Bild `210`.
    - **Automatische Vollbild-Einpassung (`Explore` & `Annotate`):** Beim Öffnen oder Wechseln von Bildern wird stets das gesamte Bild zentriert (90 % mit sauberem Rand) angezeigt – ohne abgeschnittene Ränder oder manuelles Herauszoomen.
    - **Strikte Bildgrenzen beim Annotieren:** Beim Zeichnen, Verschieben (ohne Stauchung am Rand) und Skalieren von Boxen sowie Keypoints und Polylinien bleiben alle Koordinaten strikt innerhalb von `[0, 1]` – sowohl live im Canvas als auch beim Speichern im Backend (`sample.py`).
-5. **Skalierbare Duplikat- & Ähnlichkeitssuche (`FAST` / `THINKING` / `MAX`)**
+5. **Speichern / Beenden-Button, Auto-Save beim Schließen & Strg+C-Schutz**
+   - **Header-Button `Speichern / Beenden`:** Zeigt Sync-Status und geschätzte Speicherdauer mit Fortschrittsbalken + ETA – wählen Sie **Alle Änderungen speichern** (geöffnet bleiben) oder **Speichern & Programm beenden** (speichert App-DB + Disk bei aktivem Sync bzw. nur App-DB bei Sync AUS und beendet Server + Terminal sauber).
+   - **Auto-Save beim Schließen des Browser-Tabs:** Speichert alle Änderungen nach einer kurzen 4-Sekunden-Schutzfrist (normales `F5`-Neuladen bleibt ungestört) automatisch im Hintergrund und schließt Server & CMD sauber.
+   - **Sicherer `Strg+C`-Abbruch in CMD / PowerShell / Linux:** Fängt `Strg+C` ab, speichert zuerst alle Änderungen mit Terminal-Fortschrittsbalken + ETA, meldet Erfolg und beendet erst danach sicher.
+6. **Skalierbare Duplikat- & Ähnlichkeitssuche (`FAST` / `THINKING` / `MAX`)**
    - Durchsucht exakt den aktuell gewählten Split/Filter (z. B. `train`, `val`) und skaliert dank lokalem SQLite-Cache (`~/.fiftyone_local_studio/`) zuverlässig auf **50.000+ Bilder**.
    - **Drei Suchmodi mit Zeitprognose vor dem Start:**
      - **`FAST` (Offline-Engine 1 – Methoden 1+2):** Exaktes `SHA256` + `pHash`/`dHash` + Farbsignatur per Multi-Index-Hashing.
      - **`THINKING` (Offline-Engine 1 – Methoden 1+2+3, Empfohlen):** Ergänzt Spiegelungs-Prüfung, Farbvektor-Kandidaten sowie Stufe-3-Verifikation per `SSIM` und OpenCV `ORB`.
      - **`MAX` (Deep-AI-Engine 2 – Methode 4 + Stufe-3-Prüfung):** 1280-D `EfficientNet-B0`-Embeddings + Kosinus-Suche + Struktur-/Farbprüfung inklusive **Hardware-/GPU- & Paket-Diagnose** und **Ein-Klick-Auto-Installer** für Windows & Linux mit Proxy-sicherer Fehlerbehandlung.
    - **Live-Fortschrittsbalken, ETA & Ein-Klick-Rückkehr:** Nicht-blockierender Hintergrund-Scan mit Prozentanzeige, Restzeit (ETA), Abbrechen und Hintergrundmodus; zeigt gefundene Gruppen direkt nebeneinander und kehrt per erneutem Klick auf **`Duplikate`** zur vorherigen Ansicht zurück.
-6. **Globale & Einzelbild-Schaltfläche für Label-Sichtbarkeit (ohne Löschen)**
+7. **Globale & Einzelbild-Schaltfläche für Label-Sichtbarkeit (ohne Löschen)**
    - **Global (`Labels: EIN / AUS`):** Blendet alle Label-Boxen und Tags im Raster und Viewer rein visuell aus oder ein – keine Labels werden gelöscht oder verändert.
    - **Im Einzelbild-Viewer (`Explore` & `Annotate`):** Eigenes Augensymbol blendet Labels temporär nur für das geöffnete Bild um und setzt beim Schließen oder Bildwechsel automatisch auf den globalen Standard zurück.
-7. **Klassenverwaltung (`+ Klasse hinzu` / `- Klasse löschen`)**
+8. **Klassenverwaltung (`+ Klasse hinzu` / `- Klasse löschen`)**
    - Neue Klassen direkt im Schema und in `data.yaml` / COCO JSON anlegen.
    - Klassen löschen mit Vorab-Zählung in zwei sicheren Modi: **Nur Boxen entfernen (inkl. YOLO-ID-Neuzuordnung)** oder **Bilder + Labels löschen**.
-8. **Erweiterte Metadaten-Seitenleiste & Erhaltene Filterposition**
+9. **Erweiterte Metadaten-Seitenleiste & Erhaltene Filterposition**
    - **Kombinierte Bildabmessungen (`B × H`):** Mehrfachauswahl, Option **„Alle (Alle Abmessungen)“**, **„Alle löschen“** und optionaler manueller Min/Max-Bereich.
    - **Dual-Schieberegler für Dateigröße (`size_bytes`) & Farbkanäle (`num_channels`):** Interaktive Regler und Min/Max-Limits (auch bei aktivem `⚡ Query Performance`).
    - Aktive Filter und Scroll-Position bleiben beim Löschen/Bearbeiten erhalten; Anzeige **`Bild X / Y`** direkt im Viewer.
-9. **Lokale Datensatz-Analytik (`Analytics`)**
-   - Split-Verhältnisse (`train / val / test`), Klassenungleichgewicht, Min/Ø/Max/Gesamt-Dateigröße, Bildanzahl nach Abmessung sowie **Bildanzahl je Farbkanal nach Split und Gesamt** inklusive Direkt-Filterbutton.
-10. **Dreisprachige Oberfläche (`EN` / `DE` / `FA`), Hell/Dunkel & Integrierte Doku**
+10. **Lokale Datensatz-Analytik (`Analytics`)**
+    - Split-Verhältnisse (`train / val / test`), Klassenungleichgewicht, Min/Ø/Max/Gesamt-Dateigröße, Bildanzahl nach Abmessung sowie **Bildanzahl je Farbkanal nach Split und Gesamt** inklusive Direkt-Filterbutton.
+11. **Dreisprachige Oberfläche (`EN` / `DE` / `FA`), Hell/Dunkel & Integrierte Doku**
    - Vollständig übersetzte Oberfläche inklusive **Feldsichtbarkeit (`Field visibility`)**, **View-Bar-Stages (`+ Stage`)**, **Panels-Menü (`Curate` / `Analyze`)** und **Dokumentation**.
    - `(i)` in der Feldsichtbarkeit und `⚡` in der Seitenleiste öffnen direkt den passenden Abschnitt der eingebauten Dokumentation.
    - Aufgeräumter Header ohne Discord & Explore Enterprise; GitHub-Symbol verweist direkt auf dieses Repository.

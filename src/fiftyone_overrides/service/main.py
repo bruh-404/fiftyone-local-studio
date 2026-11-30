@@ -45,8 +45,6 @@ from fiftyone.service.ipc import IPCServer
 
 lock = threading.Lock()
 
-# global flag set when either the parent or child has terminated, to trigger
-# shutdown of the current process (and children as necessary)
 exiting = threading.Event()
 
 
@@ -55,7 +53,6 @@ class ExitMode(enum.IntEnum):
     PARENT = 2
 
 
-# set to indicate whether the child or parent exited first
 exit_mode = None
 
 
@@ -103,7 +100,6 @@ class ChildStreamMonitor(object):
         while True:
             chunk = self.stream.read(1024)
             if not chunk:
-                # EOF - subprocess has exited, so trigger shutdown
                 trigger_exit(ExitMode.CHILD)
                 break
             self.output_deque.appendleft(chunk)
@@ -126,20 +122,12 @@ class ClientMonitor(object):
     after the original parent and all registered clients have shut down.
     """
 
-    # sentinel used to represent the original parent (which is tracked without
-    # its PID)
     _PARENT = "parent"
 
     def __init__(self):
         """Creates and starts a client monitor."""
-        # This has an internal lock, so it is reused for any operations that
-        # need to be synchronized
         self.cond = threading.Condition()
-        # A set of clients (psutil.Process objects, which are hashable).
-        # As long as monitor_stdin() hasn't been called yet, we can assume the
-        # parent is still alive, and this can be changed later
         self.clients = {ClientMonitor._PARENT}
-        # start background tasks
         self.thread = start_daemon_thread(target=self._background_loop)
         self.server = IPCServer.run_in_background(
             on_message=self._handle_message
@@ -155,7 +143,6 @@ class ClientMonitor(object):
         with self.cond:
             while self.clients:
                 self.cond.wait()
-            # all clients have exited now, so shut down
             trigger_exit(ExitMode.PARENT)
 
     def _background_wait(self, process):
@@ -223,8 +210,6 @@ parser.add_argument("--multi", action="store_true")
 
 args, command = parser.parse_known_args()
 
-# Services may define additional flags beyond ``--51-service`` and ``--multi``
-# which we do not need here
 while command and command[0].startswith("--"):
     command = command[2:]
 
@@ -238,28 +223,18 @@ if command[0].startswith("--"):
 if args.multi:
     client_monitor = ClientMonitor()
 
-# ignore signals sent to the parent process - parent process termination is
-# handled below, and necessary for cleaning up the child process
 
 if hasattr(os, "setpgrp"):
-    # UNIX-only: prevent child process from receiving SIGINT/other signals
-    # from the parent process
     os.setpgrp()
 
-# also explicitly ignore SIGINT for good measure (note that this MUST be done
-# before spinning up the child process, as the child inherits signal handlers)
 signal.signal(signal.SIGINT, signal.SIG_IGN)
 
 
 popen_kwargs = {}
 if sys.platform.startswith("win"):
-    # CREATE_NEW_PROCESS_GROUP: disable ctrl-c
-    # https://docs.microsoft.com/en-us/windows/win32/procthread/process-creation-flags?redirectedfrom=MSDN
     popen_kwargs["creationflags"] = 0x00000200
 
 
-# use psutil's wrapper around subprocess.Popen for convenience (e.g. it makes
-# finding the child's children significantly easier)
 child = psutil.Popen(
     command,
     stdin=subprocess.DEVNULL,
@@ -348,21 +323,15 @@ def shutdown():
     )
     handled = cmd_name.startswith("mongod") and _shutdown_mongod(child)
 
-    # "yarn dev" doesn't pass SIGTERM to its children - to be safe, kill all
-    # subprocesses of the child process first
     if not handled:
         try:
-            # children() returns parent processes first - start with children
-            # instead to make killing "yarn dev" more reliable
             for subchild in reversed(child.children(recursive=True)):
                 try:
                     subchild.terminate()
                 except psutil.NoSuchProcess:
-                    # we may have already caused it to exit by killing its parent
                     pass
             child.terminate()
         except psutil.NoSuchProcess:
-            # child already exited
             pass
 
     child.wait()

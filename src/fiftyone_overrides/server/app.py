@@ -102,11 +102,6 @@ class HeadersMiddleware(BaseHTTPMiddleware):
     ) -> Response:
         response = await call_next(request)
         response.headers["x-colab-notebook-cache-control"] = "no-cache"
-        # Enable cross-origin isolation for multi-threaded WASM
-        # (SharedArrayBuffer).
-        # Skipped in notebook/iframe contexts (Jupyter, Colab) where
-        # COOP: same-origin would prevent the app from loading inside
-        # the iframe.
         if not focx.is_notebook_context():
             response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
             response.headers["Cross-Origin-Embedder-Policy"] = "credentialless"
@@ -120,7 +115,7 @@ schema = gql.Schema(
     scalar_overrides=SCALAR_OVERRIDES,
 )
 
-mtypes = (  # ensure mimetypes for Windows
+mtypes = (
     ("application/javascript", ".js"),
     ("text/css", ".css"),
     ("application/wasm", ".wasm"),
@@ -171,8 +166,6 @@ if _allowed_origins:
 
 @asynccontextmanager
 async def lifespan(app: Starlette):
-    # Ensure MongoDB is started and connection kwargs are initialized before
-    # launching background notification threads or accepting GraphQL requests.
     await asyncio.to_thread(ensure_connection)
 
     if is_notification_service_disabled():

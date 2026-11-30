@@ -29,42 +29,47 @@ Everything operates **100% locally** on your machine—no images, labels, or met
 1. **Folder Browser & Auto-Detect Local Dataset Importer**
    - Browse local folders directly inside the Web UI Home page (`+ Add Dataset`) without writing Python boilerplate.
    - Auto-detects **YOLOv5 / YOLOv8** (`data.yaml`, `images/`, `labels/`), **COCO Detection** (JSON), **Pascal VOC** (XML), **Classification Tree**, and **Plain Image Directories**, previewing sample counts and classes before loading.
-2. **Bidirectional Disk Sync & Startup Conflict Detection**
+2. **Bidirectional Disk Sync & Accurate Conflict Detection**
    - Keeps FiftyOne database edits synchronized with your dataset files on disk (`YAML`, `.txt`, `.json`, `.xml`).
    - Deleting images when Sync is ON safely moves files to the **Windows Recycle Bin** (or OS Trash / delete cleanly on Linux).
-   - **Auto Conflict Check on Open:** When opening a synced dataset whose disk images, labels, or classes (`data.yaml` / COCO JSON) changed externally, prompts you to choose **Load Disk → App**, **Apply App → Disk**, or **Disable Sync**.
+   - **Auto Conflict Check on Open (No False Alarms):** Uses order-independent per-class box matching with float rounding tolerance so 6-decimal YOLO rounding or box order never causes false conflicts; when real external disk changes exist, prompts you to choose **Load Disk → App**, **Apply App → Disk**, or **Disable Sync**.
 3. **Interactive Image Crop Tool (Smart Label Recalculation)**
    - Opens in **Full** image mode (`0, 0, W, H`) with all 8 corner/edge drag handles clearly visible; crop by dragging on canvas or typing exact `X / Y / W / H` pixel values.
    - Automatically recalculates all remaining bounding box coordinates so annotations remain aligned pixel-for-pixel.
    - **Partial-Cut Box Prompt:** Warns before applying when a crop cuts through part of a box, letting you choose **Keep (fit to crop)** or **Delete** per box or in bulk.
    - **Outside Box Notification:** Completely out-of-frame boxes are removed automatically with an instant notification listing removed classes.
    - Refreshes image, dimensions (`width`, `height`, `size_bytes`), and boxes live inside the open viewer without closing the modal, with persistent cache-busting and strict `no-store` media headers so cropped images stay up-to-date across app restarts.
-4. **Full-Frame Sample Viewer & Boundary-Clamped Labeling**
+4. **Fixed Deterministic Ordering, Unlimited Sequential Viewer & Clamped Labeling**
+   - **Fixed Default Order & Seamless Next/Prev:** Datasets always use a deterministic default order (alphabetical on import) that never shuffles on restart, box edits/additions/deletions, or crops; server-windowed modal navigation steps strictly `1 → 2 → 3 → …` without jumping across pages or losing the Next arrow around image `210`.
    - **Full-Image Auto-Fit (`Explore` & `Annotate`):** Opening or navigating between samples (`Next` / `Prev`) always displays the entire image centered at `90%` with clean margins on all 4 sides—no clipped edges or manual mouse zoom-out required.
    - **Strict In-Bounds Annotation Clamping:** Creating, dragging, and resizing bounding boxes (plus keypoints and polylines) stay strictly inside `[0, 1]` image bounds—dragging stops cleanly at borders without shrinking boxes, and the backend (`sample.py`) also enforces `[0, 1]` bounds before saving to MongoDB and disk labels.
-5. **Scalable Duplicate & Similar Image Finder (`FAST` / `THINKING` / `MAX`)**
+5. **Save / Exit Button, Browser-Close Auto-Save & Safe `Ctrl+C` Protection**
+   - **Header `Save / Exit` Button:** Previews dataset Sync status and predicted save time, with live progress bar + ETA to either **Save All Changes** (stay open) or **Save & Shut Down App** (verifies MongoDB + Disk sync when Sync is ON, or App DB only when Sync is OFF, then cleanly shuts down both server and terminal).
+   - **Browser-Close Auto-Save & Clean Shutdown:** Closing the browser tab automatically flushes & syncs all changes in the background (after a 4-second reload grace window so `F5` refreshes stay uninterrupted) and cleanly closes the server & CMD window.
+   - **Safe `Ctrl+C` in CMD / PowerShell / Linux Terminal:** Intercepts `Ctrl+C`, saves all pending changes with a live terminal progress bar and predicted ETA, prints confirmation when complete, and only then exits safely.
+6. **Scalable Duplicate & Similar Image Finder (`FAST` / `THINKING` / `MAX`)**
    - Scans strictly within your active section/split (e.g., `train`, `val`, or any active filter), built to scale cleanly to **50,000+ images** with a persistent local SQLite signature & embedding cache (`~/.fiftyone_local_studio/`).
    - **Three Precision Modes + Pre-Scan Time Prediction:**
      - **`FAST` (Offline Engine 1 — Methods 1+2):** Exact `SHA256` + `pHash`/`dHash` + compact color signature with multi-index hashing.
      - **`THINKING` (Offline Engine 1 — Methods 1+2+3, Recommended):** Adds horizontal-flip checks, color-vector candidate recall, and Stage-3 structural `SSIM` + OpenCV `ORB` geometric verification with anchor-guarded clustering.
      - **`MAX` (Deep AI Engine 2 — Method 4 + Stage-3 Verification):** Uses `EfficientNet-B0` (1280-D visual embeddings) + cosine search + structural/color verification; includes a live **Hardware/GPU & Package Readiness Check** (explains missing packages or CPU vs CUDA GPU) and a one-click **Auto-Install & Prepare MAX** installer for Windows & Linux with proxy-safe error handling.
    - **Live Progress Bar, ETA & One-Click Return:** Non-blocking background job shows percentage, processed count, stage, live ETA, Cancel, and Run-in-Background; displays duplicate groups side by side with summary counts, and clicking the **Duplicates** button again immediately returns to the previous view of that section.
-6. **Global & Per-Image Label Visibility Toggle (Non-Destructive)**
+7. **Global & Per-Image Label Visibility Toggle (Non-Destructive)**
    - **Global Toggle (`Labels: ON / OFF`):** Hide or show all label overlays and tags across the entire grid and viewer with one click—strictly visual, no labels are ever deleted or modified.
    - **Per-Image Modal Toggle (`Explore` & `Annotate`):** Dedicated eye button inside the sample viewer temporarily hides or reveals labels on the open image and automatically resets back to the global default when you exit or switch samples.
-7. **Class Management (`+ Add Class` / `- Delete Class`)**
+8. **Class Management (`+ Add Class` / `- Delete Class`)**
    - Add classes directly to the annotation schema and sync to `data.yaml` / COCO categories.
    - Delete classes with live impact counts in two safe modes:
      - **Mode A (Boxes Only):** Remove boxes of that class, keep all images & other labels, and cleanly remap YOLO class IDs.
      - **Mode B (Images + Labels):** Delete all images and label files containing that class (sent to Recycle Bin when Sync is ON).
-8. **Upgraded Metadata Sidebar & Preserved Filter Position**
+9. **Upgraded Metadata Sidebar & Preserved Filter Position**
    - **Merged Multi-Select Dimensions (`W × H`):** Select one, multiple, or **`All`** image dimensions simultaneously, search sizes, click **`Clear all`**, or set manual min/max W/H ranges.
    - **File Size Dual-Thumb Slider (`size_bytes`):** Interactive byte range slider (`B / KB / MB`) + min/max numeric inputs (works even when `⚡ Query Performance` is active).
    - **Color Channels Slider & Limits (`num_channels`):** Dual-thumb channel range bar (`1 Gray`, `2`, `3 RGB`, `4 RGBA`), min/max channel limits, and active channel readout.
    - Active split/class filters and grid scroll position are preserved when editing or deleting samples, plus an **`Image X / Y`** counter overlay in the viewer.
-9. **Dataset Analytics Dashboard**
-   - Per-split (`train`, `val`, `test`) and overall metrics: split ratios, class balance alerts, unused class warnings, ultra-tiny box detection, file size **Min / Avg / Max / Total**, per-dimension image counts, and **per-channel image counts across splits & overall**, with one-click **`Filter`** jumps.
-10. **Full Multi-Language UI (`EN` / `DE` / `FA`), Light/Dark Themes & Built-In Docs**
+10. **Dataset Analytics Dashboard**
+    - Per-split (`train`, `val`, `test`) and overall metrics: split ratios, class balance alerts, unused class warnings, ultra-tiny box detection, file size **Min / Avg / Max / Total**, per-dimension image counts, and **per-channel image counts across splits & overall**, with one-click **`Filter`** jumps.
+11. **Full Multi-Language UI (`EN` / `DE` / `FA`), Light/Dark Themes & Built-In Docs**
    - Instant runtime switching between **English**, **Deutsch**, and **فارسی** (RTL-aware) across header, sidebars, Analytics, View Bar stages (`+ stage`), Panels menu (`Curate` / `Analyze`), **Field Visibility** (`Selection` & `Filter rule`), dialogs, and built-in **Documentation** tab.
    - High-contrast **Light / Dark** theme styling across all buttons, modals, and badges.
    - **Direct Contextual Docs Links:** Clicking `(i)` inside **Field Visibility** or `⚡` in the sidebar jumps straight to the corresponding built-in guide section instead of leaving localhost.

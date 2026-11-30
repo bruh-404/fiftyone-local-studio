@@ -45,7 +45,7 @@ def setup_windows() -> Path:
     bin_dir.mkdir(parents=True, exist_ok=True)
 
     for legacy in LEGACY_NAMES:
-        for ext in (".cmd", ".bat"):
+        for ext in (".cmd", ".bat", ".ps1"):
             old_cmd = bin_dir / f"{legacy}{ext}"
             if old_cmd.is_file():
                 old_cmd.unlink()
@@ -59,6 +59,10 @@ def setup_windows() -> Path:
         "exit /b %ERRORLEVEL%\r\n"
     )
     cmd_path.write_text(cmd_body, encoding="utf-8")
+
+    ps1_shim_path = bin_dir / f"{COMMAND_NAME}.ps1"
+    ps1_shim_body = f'& "{launch_ps1}" @args\r\nexit $LASTEXITCODE\r\n'
+    ps1_shim_path.write_text(ps1_shim_body, encoding="utf-8")
 
     with winreg.OpenKey(
         winreg.HKEY_CURRENT_USER,

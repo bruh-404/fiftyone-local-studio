@@ -64,7 +64,6 @@ _SUMMARY_FIELD_KEY = "_summary_field"
 _AUTO_TRANSFORMATION_MAX_INTERMEDIATES = 2
 logger = logging.getLogger(__name__)
 
-#: Mongo's error code for dropping an index that is not there
 _INDEX_NOT_FOUND = 27
 
 
@@ -266,8 +265,6 @@ def _delete_non_persistent_datasets(verbose=False):
         try:
             dataset = Dataset(name, _create=False, _virtual=True)
         except:
-            # If the dataset can't be loaded, it likely requires migration,
-            # which means it is persistent, so we don't worry about it here
             continue
 
         if not dataset.persistent and not dataset.deleted:
@@ -359,10 +356,10 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
         return type(other) == type(self) and self.name == other.name
 
     def __copy__(self):
-        return self  # datasets are singletons
+        return self
 
     def __deepcopy__(self, memo):
-        return self  # datasets are singletons
+        return self
 
     def _estimated_count(self, frames=False):
         collection = (
@@ -423,11 +420,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
         self.delete_samples(samples_or_ids)
 
     def __getattribute__(self, name):
-        #
-        # The attributes necessary to determine a dataset's name and whether
-        # it is deleted are always available. If a dataset is deleted, no other
-        # methods are available
-        #
         if name.startswith("__") or name in (
             "name",
             "deleted",
@@ -508,8 +500,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
             self._init_frames()
 
         if media_type == fom.GROUP:
-            # The `metadata` field of group datasets always stays as the
-            # generic `Metadata` type because slices may have different types
             return False
         else:
             self._update_metadata_field(media_type)
@@ -612,13 +602,9 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
         filepath_indexes = [
             name
             for name, index in indexes.items()
-            # Every filepath index is inactive in reference mode, including
-            # compound indexes created before the empty dataset was adopted
-            # as reference-backed
             if any(field == "filepath" for field, _ in index.get("key", ()))
         ]
 
-        # the reference identity replaces the filepath in the schema
         self._doc.sample_fields = [
             field
             for field in self._doc.sample_fields
@@ -630,7 +616,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
         ]
         self._doc.save()
         for index_name in filepath_indexes:
-            # a concurrent adoption may already have dropped it
             try:
                 self._sample_collection.drop_index(index_name)
             except OperationFailure as e:
@@ -639,7 +624,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
 
     def _init_frames(self):
         if self._frame_doc_cls is not None:
-            # Legacy datasets may not have frame fields declared yet
             if not self._doc.frame_fields:
                 self._doc.frame_fields = [
                     foo.SampleFieldDocument.from_field(field)
@@ -828,7 +812,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
         self._doc.slug = slug
         self.save()
 
-        # Update singleton
         self._instances.pop(_name, None)
         self._instances[name] = self
 
@@ -1410,7 +1393,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
         if transform.source_frame is None:
             raise ValueError("transform.source_frame must be set")
 
-        # Default target_frame to world if not specified
         if transform.target_frame is None:
             transform.target_frame = focam.DEFAULT_TRANSFORM_TARGET_FRAME
 
@@ -1439,7 +1421,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
             if not isinstance(value, focam.StaticTransform):
                 continue
 
-            # Parse key to get expected frames
             parts = key.split("::", 1)
             expected_source = parts[0]
             expected_target = (
@@ -1460,7 +1441,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
                     f"but got source_frame='{value.source_frame}'"
                 )
 
-            # Treat target_frame=None as world for comparison
             actual_target = (
                 value.target_frame or focam.DEFAULT_TRANSFORM_TARGET_FRAME
             )
@@ -1491,14 +1471,12 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
         """
         intrinsics_map = dict(self.camera_intrinsics or {})
 
-        # Check for sample-level intrinsics by matching type
         for _, value in sample.iter_fields():
             if isinstance(value, focam.CameraIntrinsics):
                 return value
             elif isinstance(value, focam.CameraIntrinsicsRef):
                 return intrinsics_map.get(value.ref)
 
-        # Try to infer from group slice
         if self.media_type == fom.GROUP:
             slice_name = fog.get_group_slice_name(sample, self.group_field)
             if slice_name is not None:
@@ -1565,7 +1543,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
         if target_frame is None:
             target_frame = focam.DEFAULT_TRANSFORM_TARGET_FRAME
 
-        # Try to infer source_frame from group slice if not provided
         if source_frame is None:
             if self.media_type == fom.GROUP:
                 source_frame = fog.get_group_slice_name(
@@ -1576,20 +1553,17 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
             sample, transforms
         )
 
-        # Try direct resolution first
         result = self._resolve_transformation_direct(
             source_frame, target_frame, direct_transforms
         )
         if result is not None:
             return result
 
-        # If chain_via is provided, try chaining through intermediate frames
         if chain_via is not None and source_frame is not None:
             return self._resolve_transformation_chain(
                 source_frame, target_frame, chain_via, direct_transforms
             )
 
-        # Auto-chain only for source -> world when no explicit chain is given
         if (
             chain_via is None
             and source_frame is not None
@@ -1645,8 +1619,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
             source_frame, target_frame = self._parse_transform_ref(key)
             entry_key = (source_frame, target_frame)
 
-            # Normalize implicit "source -> world" dataset entries so the
-            # returned transform object matches the normalized lookup key.
             if (
                 isinstance(transform, focam.StaticTransform)
                 and transform.target_frame is None
@@ -1661,11 +1633,8 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
                 world_shorthand[entry_key] = transform
 
         for entry_key, transform in world_shorthand.items():
-            # Preserve explicit "source::world" entries over shorthand
-            # "source" entries when both are present.
             dataset_transforms.setdefault(entry_key, transform)
 
-        # Sample-level transforms win over dataset-level transforms.
         dataset_transforms.update(sample_transforms)
         return dataset_transforms
 
@@ -1706,7 +1675,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
         if max_intermediates < 1:
             return None
 
-        # Convert the normalized direct transforms into an adjacency list
         adjacency = defaultdict(list)
         for (src, tgt), transform in direct_transforms.items():
             adjacency[src].append((tgt, transform))
@@ -1717,25 +1685,17 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
         max_hops = max_intermediates + 1
         valid_path_count = 0
         valid_transform = None
-        # Track the current path so our depth-limited DFS can both compose
-        # transforms in order and prevent revisiting frames within a
-        # candidate simple path.
         pending = [([source_frame], None)]
 
         while pending:
             path, composed = pending.pop()
             current = path[-1]
             if current == target_frame:
-                # Direct source -> target resolution was already attempted
-                # before auto-chaining, so only count paths with at least one
-                # intermediate frame here
                 if len(path) > 2:
                     valid_path_count += 1
                     if valid_path_count == 1:
                         valid_transform = composed
                     else:
-                        # If more than one forward path works,
-                        # implicit chaining is ambiguous, so resolve nothing.
                         return None
 
                 continue
@@ -1821,11 +1781,9 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
 
         result = None
         for src, tgt in zip(frames, frames[1:]):
-            # Try direct lookup
             key = f"{src}::{tgt}"
             transform = transforms.get(key)
 
-            # Try with implied world target
             if (
                 transform is None
                 and tgt == focam.DEFAULT_TRANSFORM_TARGET_FRAME
@@ -1949,10 +1907,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
         Raises:
             ExceptionGroup: if the label schema is invalid
         """
-        # Defensive: the frontend is expected to submit a schema with no
-        # ontology-sourced attributes or _source markers, but strip them here
-        # regardless so a hand-edited / malformed payload cannot persist
-        # ontology content as local copies.
         label_schema = foa.dehydrate_applied_ontology(label_schema)
         foa.validate_label_schemas(
             self,
@@ -3125,9 +3079,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
             field_name: the summary field
         """
 
-        # This prevents a "weakly-referenced object no longer exists" error
-        # from occurring when updating multiple summary fields sequentially
-        # @todo diagnose and cure root cause so this isn't needed
         self._reload(hard=True)
 
         field = self.get_field(field_name)
@@ -3820,7 +3771,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
                 % rev_media_types[fom.THREE_D]
             )
 
-        # If this is the first video slice, we need to initialize frames
         if media_type == fom.VIDEO and not any(
             slice_media_type == fom.VIDEO
             for slice_media_type in self._doc.group_media_types.values()
@@ -3829,7 +3779,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
 
         self._doc.group_media_types[name] = media_type
 
-        # If dataset doesn't yet have a default group slice, assign it
         if self._doc.default_group_slice is None:
             self._doc.default_group_slice = name
             self._group_slice = name
@@ -3852,12 +3801,8 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
         group_path = self.group_field + ".name"
         self.select_group_slices(name).set_field(group_path, new_name).save()
 
-        # Reload these fields to be safer against concurrent edits. Because
-        #   the default_group_slice could've been changed elsewhere so we need
-        #   to know we have the latest values.
         self._doc.reload("group_media_types", "default_group_slice")
 
-        # DON'T use pop()! https://github.com/voxel51/fiftyone/issues/4322
         new_media_type = self._doc.group_media_types[name]
         del self._doc.group_media_types[name]
 
@@ -3885,12 +3830,8 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
 
         self.delete_samples(self.select_group_slices(name))
 
-        # Reload these fields to be safer against concurrent edits. Because
-        #   the default_group_slice could've been changed elsewhere so we need
-        #   to know we have the latest values.
         self._doc.reload("group_media_types", "default_group_slice")
 
-        # DON'T use pop()! https://github.com/voxel51/fiftyone/issues/4322
         if name in self._doc.group_media_types:
             del self._doc.group_media_types[name]
 
@@ -4009,8 +3950,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
                 yield sample
 
         except CursorNotFound:
-            # The cursor has timed out so we yield from a new one after
-            # skipping to the last offset
             pipeline = [{"$skip": index}] + (pipeline or [])
             for sample in self._iter_samples(pipeline=pipeline):
                 yield sample
@@ -4135,18 +4074,14 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
 
                 group_id = sample[group_field].id
                 if curr_id is None:
-                    # First overall element
                     curr_id = group_id
                     group[sample[group_field].name] = sample
                 elif group_id == curr_id:
-                    # Add element to group
                     group[sample[group_field].name] = sample
                 else:
-                    # Flush last group
                     index += 1
                     yield group
 
-                    # First element of new group
                     curr_id = group_id
                     group = {}
                     group[sample[group_field].name] = sample
@@ -4154,8 +4089,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
             if group:
                 yield group
         except CursorNotFound:
-            # The cursor has timed out so we yield from a new one after
-            # skipping to the last offset
             pipeline = [{"$skip": index}] + (pipeline or [])
             for group in self._iter_groups(
                 group_slices=group_slices, pipeline=pipeline
@@ -4246,8 +4179,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
         Returns:
             the ID of the sample in the dataset
         """
-        # One sample takes the same identity check as a batch: a reference
-        # naming a source this dataset does not record is unresolvable
         (sample,) = _validate_media_source_iterable(self, [sample])
         sample = self._transform_sample(
             sample,
@@ -4415,7 +4346,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
         dicts = [doc for _, doc in samples_and_docs]
 
         try:
-            # adds `_id` to each dict
             res = self._sample_collection.insert_many(dicts)
         except BulkWriteError as bwe:
             msg = bwe.details["writeErrors"][0]["errmsg"]
@@ -4548,7 +4478,7 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
                 ops.append(ReplaceOne({"_id": sample._id}, d, upsert=True))
             else:
                 d.pop("_id", None)
-                ops.append(InsertOne(d))  # adds `_id` to dict
+                ops.append(InsertOne(d))
 
         try:
             self._sample_collection.bulk_write(ops, ordered=False)
@@ -4572,9 +4502,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
     ):
         d = sample.to_mongo_dict(include_id=include_id)
 
-        # We omit None here to allow samples with None-valued new fields to
-        # be added without raising nonexistent field errors. This is safe
-        # because None and missing are equivalent in our data model
         d = {k: v for k, v in d.items() if v is not None}
 
         d["_dataset_id"] = self._doc.id
@@ -4921,18 +4848,10 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
             )
             return
 
-        #
-        # If we're not merging a collection but the merge key is a field, it's
-        # faster to import into a temporary dataset and then do a merge that
-        # leverages aggregation pipelines, because this avoids the need to
-        # load samples from `self` into memory
-        #
 
         if key_fcn is None:
             tmp = Dataset()
             if self._contains_media_references():
-                # The staging dataset must record what this one does, or a
-                # reference-backed sample cannot be staged at all
                 tmp._record_media_sources(
                     fmm._media_sources_by_id(self).values()
                 )
@@ -5245,7 +5164,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
         if etau.is_str(fields):
             fields = [fields]
 
-        # Partition labels by field
         sample_ids = set()
         labels_map = defaultdict(list)
         for l in labels:
@@ -5268,7 +5186,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
             root, is_frame_field = self._handle_frame_field(root)
 
             if is_frame_field:
-                # Partition by (sample ID, frame number)
                 _labels_map = defaultdict(list)
                 for l in field_labels:
                     _labels_map[(l["sample_id"], l["frame_number"])].append(
@@ -5299,11 +5216,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
                         (sample_id, frame_number),
                         label_ids,
                     ) in _labels_map.items():
-                        # If the data is well-formed, `label_ids` should have
-                        # exactly one element, and this is redundant anyhow
-                        # since `sample_id` should uniquely define the label to
-                        # delete, but we still include `label_id` in the query
-                        # just to be safe
                         for label_id in label_ids:
                             frame_ops.append(
                                 UpdateOne(
@@ -5321,7 +5233,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
                                 )
                             )
             else:
-                # Partition by sample ID
                 _labels_map = defaultdict(list)
                 for l in field_labels:
                     _labels_map[l["sample_id"]].append(ObjectId(l["label_id"]))
@@ -5341,11 +5252,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
                         )
                 else:
                     for sample_id, label_ids in _labels_map.items():
-                        # If the data is well-formed, `label_ids` should have
-                        # exactly one element, and this is redundant anyhow
-                        # since `sample_id` and `frame_number` should uniquely
-                        # define the label to delete, but we still include
-                        # `label_id` in the query just to be safe
                         for label_id in label_ids:
                             sample_ops.append(
                                 UpdateOne(
@@ -5372,7 +5278,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
         if frame_ops:
             foo.bulk_write(frame_ops, self._frame_collection)
 
-            # pylint: disable=unexpected-keyword-arg
             fofr.Frame._reload_docs(
                 self._frame_collection_name, sample_ids=sample_ids
             )
@@ -5540,8 +5445,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
         )
         view_doc.save(upsert=True)
 
-        # Targeted reload of saved views for better concurrency safety.
-        # @todo improve list field updates in general so this isn't necessary
         self._doc.reload("saved_views")
 
         self._doc.saved_views.append(view_doc)
@@ -5550,7 +5453,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
 
         view._set_name(name)
 
-        # Backing datasets for saved generated views should be persistent
         if view._is_generated:
             view._dataset._doc.persistent = True
             view._dataset.save()
@@ -5662,18 +5564,12 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
 
         updated = False
 
-        # Some view stages store a `_state` parameter that encodes information
-        # about their source collection to determine when they need updating.
-        # Over time, ViewStage kwargs may be changed, which then need to be
-        # incorporated into the saved `view_stages`
         view_stages = view._serialize(include_uuids=False)
         saved_view_stages = [json_util.loads(s) for s in view_doc.view_stages]
         if view_stages != saved_view_stages:
             view_doc.view_stages = [json_util.dumps(s) for s in view_stages]
             updated = True
 
-        # When reloading generated views, increment `last_modified_at` so we
-        # can compute when the view next needs refreshing
         if reload and view._is_generated:
             view_doc.last_modified_at = datetime.utcnow()
             updated = True
@@ -5682,7 +5578,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
             view_doc.save(virtual=True)
             self._doc.reload("saved_views")
 
-        # Backing datasets for saved generated views should be persistent
         if view._is_generated and not view._dataset.persistent:
             view._dataset._doc.persistent = True
             view._dataset.save()
@@ -5698,8 +5593,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
     def delete_saved_views(self):
         """Deletes all saved views from this dataset."""
 
-        # Targeted reload of saved views for better concurrency safety.
-        # @todo improve list field updates in general so this isn't necessary
         self._doc.reload("saved_views")
 
         for view_doc in self._doc.saved_views:
@@ -5731,9 +5624,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
         key = "slug" if slug else "name"
 
         if pop:
-            # Targeted reload of saved views for better concurrency safety.
-            # @todo improve list field updates in general so this
-            #   isn't necessary
             self._doc.reload("saved_views")
 
         for i, view_doc in enumerate(self._doc.get_saved_views()):
@@ -5884,8 +5774,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
 
         workspace_doc.save(upsert=True)
 
-        # Targeted reload of workspaces for better concurrency safety.
-        # @todo improve list field updates in general so this isn't necessary
         self._doc.reload("workspaces")
 
         self._doc.workspaces.append(workspace_doc)
@@ -6024,15 +5912,12 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
     def delete_workspaces(self):
         """Deletes all saved workspaces from this dataset."""
 
-        # Targeted reload of workspaces for better concurrency safety.
-        # @todo improve list field updates in general so this isn't necessary
         self._doc.reload("workspaces")
 
         for workspace_doc in self._doc.workspaces:
             if isinstance(workspace_doc, DBRef):
                 continue
 
-            # Detach child from workspace
             if workspace_doc.child is not None:
                 workspace_doc.child._name = None
             workspace_doc.delete()
@@ -6045,7 +5930,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
         if not isinstance(workspace_doc, DBRef):
             workspace_id = str(workspace_doc.id)
 
-            # Detach child from workspace
             if workspace_doc.child is not None:
                 workspace_doc.child._name = None
             workspace_doc.delete()
@@ -6061,9 +5945,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
         key = "slug" if slug else "name"
 
         if pop:
-            # Targeted reload of workspaces for better concurrency safety.
-            # @todo improve list field updates in general so this
-            #   isn't necessary
             self._doc.reload("workspaces")
 
         for i, workspace_doc in enumerate(self._doc.get_workspaces()):
@@ -6373,7 +6254,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
                 ["sample_id", "frames.frame_number"]
             )
 
-            # Handle multiple clips per sample
             d = defaultdict(set)
             for sample_id, fns in zip(sample_ids, frame_numbers):
                 d[sample_id].update(fns)
@@ -6389,10 +6269,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
         sample_ops = []
         frame_ops = []
         for sample_id, fns in zip(sample_ids, frame_numbers):
-            # Note: this may fail if `fns` is too large (eg >100k frames), but
-            # to address this we'd need to do something like lookup all frame
-            # numbers on the dataset and reverse the $not in-memory, which
-            # would be quite expensive...
             frame_ops.append(
                 DeleteMany(
                     {
@@ -6493,14 +6369,12 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
         self._sample_collection.drop()
         fos.Sample._reset_docs(self._sample_collection_name)
 
-        # Clips datasets directly inherit frames from source dataset
         if self._frame_collection_name is not None and not self._is_clips:
             self._frame_collection.drop()
             fofr.Frame._reset_docs(self._frame_collection_name)
 
         _delete_dataset_extras(self)
 
-        # Update singleton
         self._instances.pop(self._doc.name, None)
 
         self._doc.delete()
@@ -8789,9 +8663,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
 
         dataset._doc.info = d.get("info", {})
 
-        # A serialized entry names where its source is; recording files it
-        # under this dataset's own table of roots, which a raw assignment
-        # would leave unfiled and unresolvable
         dataset._record_media_sources(d.get("_media_sources") or [])
 
         dataset._doc.classes = d.get("classes", {})
@@ -8942,8 +8813,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
             detach_frames = False
             frames_only = False
 
-        # We check for exactly False here, because `attach_frames == None` is a
-        # special syntax that means that frames were already attached
         if attach_frames == False:
             if frames_only:
                 attach_frames = True
@@ -8963,8 +8832,6 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
 
         _pipeline = []
 
-        # If this is a grouped dataset, always start the pipeline by selecting
-        # `group_slice`, unless the caller manually overrides this
         if self.media_type == fom.GROUP and not manual_group_select:
             _pipeline.extend(self._group_select_pipeline(group_slice))
 
@@ -9329,12 +9196,8 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
             logger.debug(
                 f'Error loading sample with ID {(d or {}).get("_id", "None")}. Error: {e}'
             )
-            # The dataset's schema may have been changed in another process;
-            # let's try reloading to see if that fixes things
             self._reload(hard=True)
 
-            # Guard against infinite recursion when _reload_backing_doc
-            # triggers another reload. Otherwise, we should always be reloading.
             if _reload_backing_docs:
                 self._reload_docs(hard=True)
 
@@ -9351,12 +9214,8 @@ class Dataset(foc.SampleCollection, metaclass=DatasetSingleton):
             logger.debug(
                 f'Error loading frame with ID {(d or {}).get("_id", "None")}. Error: {e}'
             )
-            # The dataset's schema may have been changed in another process;
-            # let's try reloading to see if that fixes things
             self._reload(hard=True)
 
-            # Guard against infinite recursion when _reload_backing_doc
-            # triggers another reload. Otherwise, we should always be reloading.
             if _reload_backing_docs:
                 self._reload_docs(hard=True)
 
@@ -9518,7 +9377,6 @@ def _list_datasets(include_private=False, glob_patt=None, tags=None):
         include_private=include_private, glob_patt=glob_patt, tags=tags
     )
 
-    # We don't want an error here if `name == None`
     _sort = lambda l: sorted(l, key=lambda x: (x is None, x))
 
     return _sort(conn.datasets.find(query).distinct("name"))
@@ -9547,12 +9405,8 @@ def _list_datasets_info(include_private=False, glob_patt=None, tags=None):
 
 def _list_datasets_query(include_private=False, glob_patt=None, tags=None):
     if include_private:
-        # Protect against empty dataset docs, which can sometimes occur for
-        # reasons we don't fully understand
         query = {"name": {"$exists": 1}}
     else:
-        # Datasets whose sample collections don't start with `samples.` are
-        # private e.g., patches or frames datasets
         query = {"sample_collection_name": {"$regex": "^samples\\."}}
 
     if glob_patt is not None:
@@ -9594,9 +9448,6 @@ def _create_dataset(
     )
     sample_doc_cls = _create_sample_document_cls(obj, sample_collection_name)
 
-    # pylint: disable=no-member
-    # A new dataset is filepath-backed; the reference identity is declared
-    # only when it adopts one
     sample_fields = [
         foo.SampleFieldDocument.from_field(field)
         for name, field in sample_doc_cls._fields.items()
@@ -9604,7 +9455,6 @@ def _create_dataset(
     ]
 
     if _clips:
-        # Clips datasets directly inherit frames from source dataset
         src_dataset = _src_collection._dataset
         frame_collection_name = src_dataset._doc.frame_collection_name
         frame_doc_cls = src_dataset._frame_doc_cls
@@ -9666,14 +9516,12 @@ def _create_group_indexes(sample_collection_name, group_field):
 
 
 def _clone_indexes(src_collection, dst_doc, include_indexes=True):
-    # Special syntax: copy indexes exactly from another collection
     if isinstance(include_indexes, foc.SampleCollection):
         _clone_indexes(include_indexes, dst_doc)
         return
 
     src_dataset = src_collection._dataset
 
-    # Omit indexes on filtered fields
     skip = _get_clone_indexes_to_skip(src_collection)
 
     keep = _get_clone_indexes_to_keep(
@@ -9688,7 +9536,6 @@ def _clone_indexes(src_collection, dst_doc, include_indexes=True):
     )
 
     if dst_doc.frame_collection_name is not None:
-        # Omit indexes on filtered fields
         skip = _get_clone_indexes_to_skip(src_collection, frames=True)
 
         keep = _get_clone_indexes_to_keep(
@@ -9713,7 +9560,6 @@ def _clone_indexes_for_patches_view(
     if include_indexes is False:
         return
 
-    # Special syntax: copy indexes exactly from another collection
     if isinstance(include_indexes, foc.SampleCollection):
         _clone_indexes(include_indexes, dst_dataset._doc)
         return
@@ -9727,12 +9573,8 @@ def _clone_indexes_for_patches_view(
             if isinstance(dst_field, fof.EmbeddedDocumentField):
                 label_type = dst_field.document_type
                 if issubclass(label_type, fol._HasLabelList):
-                    # This view maintains label lists
-                    # eg: `Detections` -> `Detections`
                     pass
                 else:
-                    # This view maps label lists to single labels
-                    # eg: `Detections` -> `Detection`
                     label_list_type = fol._SINGLE_LABEL_TO_LIST_MAP[label_type]
                     src_field = (
                         patches_field + "." + label_list_type._LABEL_LIST_FIELD
@@ -9769,14 +9611,12 @@ def _clone_indexes_for_frames_view(
     if include_indexes is False:
         return
 
-    # Special syntax: copy indexes exactly from another collection
     if isinstance(include_indexes, foc.SampleCollection):
         _clone_indexes(include_indexes, dst_dataset._doc)
         return
 
     src_dataset = src_collection._dataset
 
-    # Omit default indexes and indexes on filtered fields
     skip_indexes = src_collection._get_default_indexes(frames=True)
     skip = _get_clone_indexes_to_skip(
         src_collection, skip_indexes=skip_indexes, frames=True
@@ -9804,7 +9644,6 @@ def _clone_indexes_for_clips_view(
     if include_indexes is False:
         return
 
-    # Special syntax: copy indexes exactly from another collection
     if isinstance(include_indexes, foc.SampleCollection):
         _clone_indexes(include_indexes, dst_dataset._doc)
         return
@@ -9817,11 +9656,9 @@ def _clone_indexes_for_clips_view(
         if isinstance(src_field, fof.EmbeddedDocumentField):
             label_type = src_field.document_type
             if issubclass(label_type, fol._HasLabelList):
-                # This view maps `TemporalDetections` to `Classification`
                 src_root = clips_field + "." + label_type._LABEL_LIST_FIELD
                 remap[src_root] = clips_field
             else:
-                # This view maps `TemporalDetection` to `Classification`
                 pass
 
     if include_indexes is True:
@@ -9975,11 +9812,9 @@ def _clone_collection_indexes(
         index_info.pop("ns", None)
         index_info.pop("v", None)
 
-        # `skip` must contain exact index names
         if skip is not None and name in skip:
             continue
 
-        # `keep` can contain index names or prefixes to match
         if keep is not None:
             found = False
 
@@ -9991,7 +9826,6 @@ def _clone_collection_indexes(
                     name = name.replace(k, v, 1)
                     found = True
 
-                # `keep` can optionally remap field names/roots
                 for idx, (field, order) in enumerate(key):
                     if field == k:
                         key[idx] = (v, order)
@@ -10052,7 +9886,6 @@ def _declare_fields(dataset, doc_cls, field_docs=None):
     if field_docs is not None:
         default_fields -= {field_doc.name for field_doc in field_docs}
 
-    # Declare default fields that don't already exist
     now = datetime.utcnow()
     for field_name in default_fields:
         field = doc_cls._fields[field_name]
@@ -10065,14 +9898,12 @@ def _declare_fields(dataset, doc_cls, field_docs=None):
         field._set_created_at(now)
         doc_cls._declare_field(dataset, field_name, field)
 
-    # Declare existing fields
     if field_docs is not None:
         for field_doc in field_docs:
             doc_cls._declare_field(dataset, field_doc.name, field_doc)
 
 
 def _load_clips_source_dataset(frame_collection_name):
-    # All clips datasets have a source dataset with the same frame collection
     query = {
         "frame_collection_name": frame_collection_name,
         "sample_collection_name": {"$regex": "^samples\\."},
@@ -10082,7 +9913,6 @@ def _load_clips_source_dataset(frame_collection_name):
     doc = conn.datasets.find_one(query, {"name": 1})
 
     if doc is None:
-        # The source dataset must have been deleted...
         return None
 
     return load_dataset(doc["name"])
@@ -10111,12 +9941,7 @@ def _load_dataset(obj, name, virtual=False):
 
 
 def _do_load_dataset(obj, name):
-    # pylint: disable=no-member
     db = foo.get_db_conn()
-    # Media sources and their layouts are read only when something resolves
-    # media, which this document is loaded far too often to pay for. The
-    # roots table stays: it is small and says whether there is anything to
-    # fetch
     res = db.datasets.find_one(
         {"name": name},
         {"_media_sources": 0, "_media_source_layouts": 0},
@@ -10133,7 +9958,6 @@ def _do_load_dataset(obj, name):
     )
 
     if sample_collection_name.startswith("clips."):
-        # Clips datasets directly inherit frames from source dataset
         _src_dataset = _load_clips_source_dataset(frame_collection_name)
     else:
         _src_dataset = None
@@ -10155,8 +9979,6 @@ def _handle_delete_generated_saved_view(dataset, view_doc):
         return
 
     try:
-        # When deleting generated saved views, mark the backing dataset as
-        # non-persistent so it can be garbage collected
         view = dataset._load_saved_view_from_doc(view_doc)
         view._dataset._doc.persistent = False
         view._dataset.save()
@@ -10251,9 +10073,6 @@ def _clone_collection(
 
     dataset._reload()
 
-    #
-    # Clone dataset document
-    #
 
     dataset_doc = dataset._doc.copy(new_id=True)
 
@@ -10289,7 +10108,6 @@ def _clone_collection(
     for field in dataset_doc.frame_fields or []:
         field._set_created_at(now)
 
-    # Runs/views get special treatment at the end
     dataset_doc.workspaces.clear()
     dataset_doc.saved_views.clear()
     dataset_doc.annotation_runs.clear()
@@ -10298,13 +10116,11 @@ def _clone_collection(
     dataset_doc.runs.clear()
 
     if view is not None:
-        # Respect filtered sample fields, if any
         keep_fields = set(view.get_field_schema().keys())
         dataset_doc.sample_fields = [
             f for f in dataset_doc.sample_fields if f.name in keep_fields
         ]
 
-        # Respect filtered frame fields, if any
         if contains_videos:
             keep_fields = set(view.get_frame_field_schema().keys())
             dataset_doc.frame_fields = [
@@ -10313,12 +10129,10 @@ def _clone_collection(
 
     dataset_doc.save(upsert=True)
 
-    # Clone indexes
     _clone_indexes(
         sample_collection, dataset_doc, include_indexes=include_indexes
     )
 
-    # Clone samples
     coll, pipeline = _get_samples_pipeline(sample_collection)
     pipeline.append(
         {
@@ -10332,7 +10146,6 @@ def _clone_collection(
     pipeline.append({"$out": sample_collection_name})
     foo.aggregate(coll, pipeline)
 
-    # Clone frames
     if contains_videos:
         coll, pipeline = _get_frames_pipeline(sample_collection)
         pipeline.append(
@@ -10353,7 +10166,6 @@ def _clone_collection(
         dataset, clone_dataset, sample_collection=sample_collection, now=now
     )
 
-    # Clone extras (full datasets only)
     if view is None and (
         _extras_cloners
         or dataset.has_saved_views
@@ -10390,8 +10202,6 @@ def _get_frames_pipeline(sample_collection):
         view = None
 
     if dataset._is_clips:
-        # Clips datasets use `sample_id` to associate with frames, but now as
-        # a standalone collection, they must use `_id`
         coll = dataset._sample_collection
         pipeline = sample_collection._pipeline(attach_frames=True) + [
             {"$project": {"frames": True}},
@@ -10401,8 +10211,6 @@ def _get_frames_pipeline(sample_collection):
             {"$project": {"_id": False}},
         ]
     elif view is not None:
-        # The view may modify the frames, so we route the frames though
-        # the sample collection
 
         if view.media_type == fom.GROUP:
             view = view.select_group_slices(media_type=fom.VIDEO)
@@ -10410,7 +10218,6 @@ def _get_frames_pipeline(sample_collection):
         coll = dataset._sample_collection
         pipeline = view._pipeline(frames_only=True)
     else:
-        # Here we can directly aggregate on the frame collection
         coll = dataset._frame_collection
         pipeline = []
 
@@ -10418,8 +10225,6 @@ def _get_frames_pipeline(sample_collection):
 
 
 def _save_view(view, fields=None):
-    # Note: for grouped views, only the active slice's contents are saved,
-    # since views cannot edit other slices
 
     dataset = view._dataset
 
@@ -10478,14 +10283,10 @@ def _save_view(view, fields=None):
     save_samples = sample_fields or all_fields
     save_frames = contains_videos and (frame_fields or all_fields)
 
-    # Must retrieve IDs now in case view changes after saving
     sample_ids = view.values("id")
 
     now = datetime.utcnow()
 
-    #
-    # Save samples
-    #
 
     pipeline = view._pipeline(detach_frames=True, detach_groups=True)
     if sample_fields:
@@ -10506,17 +10307,10 @@ def _save_view(view, fields=None):
         )
         foo.aggregate(dataset._sample_collection, pipeline)
 
-    #
-    # Save frames
-    #
 
     if save_frames:
-        # The view may modify the frames, so we route the frames through the
-        # sample collection
         pipeline = view._pipeline(frames_only=True)
 
-        # Clips datasets may contain overlapping clips, so we must select only
-        # the first occurrence of each frame
         if dataset._is_clips:
             pipeline.extend(
                 [
@@ -10543,9 +10337,6 @@ def _save_view(view, fields=None):
             )
             foo.aggregate(dataset._sample_collection, pipeline)
 
-    #
-    # Reload in-memory documents
-    #
 
     if save_samples:
         fos.Sample._reload_docs(
@@ -10572,9 +10363,6 @@ def _merge_dataset_doc(
     else:
         src_doc = collection_or_doc
 
-    #
-    # Merge schemas
-    #
 
     _handle_incoming_media_source(dataset, src_doc)
 
@@ -10589,7 +10377,6 @@ def _merge_dataset_doc(
     curr_doc = dataset._doc
 
     if isinstance(collection_or_doc, foc.SampleCollection):
-        # Respects filtered schemas, if any
         same_dataset = collection_or_doc._root_dataset is dataset
         doc = src_doc
         schema = collection_or_doc.get_field_schema()
@@ -10601,7 +10388,6 @@ def _merge_dataset_doc(
         frame_schema = {f.name: f.to_field() for f in doc.frame_fields or []}
 
     if curr_doc.media_type == fom.GROUP:
-        # Get the group field this way because a view might omit the field
         src_group_field = _get_group_field(schema)
 
         if src_group_field is None:
@@ -10664,7 +10450,6 @@ def _merge_dataset_doc(
 
     has_frame_fields = dataset._has_frame_fields()
 
-    # Omit fields first in case `fields` is a dict that changes field names
     if omit_fields is not None:
         if has_frame_fields:
             omit_fields, omit_frame_fields = fou.split_frame_fields(
@@ -10706,9 +10491,6 @@ def _merge_dataset_doc(
         curr_doc.reload()
         return
 
-    #
-    # Merge info
-    #
 
     if overwrite_info:
         curr_doc.info.update(doc.info)
@@ -10775,11 +10557,6 @@ def _update_no_overwrite(d, dnew):
     d.update({k: v for k, v in dnew.items() if k not in d})
 
 
-# Hooks invoked when a full dataset is cloned, as
-# ``cloner(src_dataset, dst_dataset, now, id_map)``. This lets downstream code
-# register additional "extras" to clone (e.g. execution store records) without
-# this module needing to know about those concepts. See
-# :func:`register_extras_cloner`.
 _extras_cloners = []
 
 
@@ -10804,11 +10581,8 @@ def _clone_extras(src_dataset, dst_dataset, now):
     src_doc = src_dataset._doc
     dst_doc = dst_dataset._doc
 
-    # Maps source ids (dataset doc + cloned run docs) to their new clone ids,
-    # so extras cloners can rewrite references that change on clone
     id_map = {str(src_doc.id): str(dst_doc.id)}
 
-    # Clone saved views
     for _view_doc in src_doc.get_saved_views():
         view_doc = _clone_reference_doc(_view_doc)
         view_doc.dataset_id = dst_doc.id
@@ -10818,7 +10592,6 @@ def _clone_extras(src_dataset, dst_dataset, now):
 
         dst_doc.saved_views.append(view_doc)
 
-    # Clone workspaces
     for _workspace_doc in src_doc.get_workspaces():
         workspace_doc = _clone_reference_doc(_workspace_doc)
         workspace_doc.dataset_id = dst_doc.id
@@ -10828,7 +10601,6 @@ def _clone_extras(src_dataset, dst_dataset, now):
 
         dst_doc.workspaces.append(workspace_doc)
 
-    # Clone annotation runs
     for anno_key, _run_doc in src_doc.get_annotation_runs().items():
         run_doc = _clone_run(_run_doc)
         run_doc.dataset_id = dst_doc.id
@@ -10838,7 +10610,6 @@ def _clone_extras(src_dataset, dst_dataset, now):
         id_map[str(_run_doc.id)] = str(run_doc.id)
         dst_doc.annotation_runs[anno_key] = run_doc
 
-    # Clone brain method runs
     for brain_key, _run_doc in src_doc.get_brain_methods().items():
         run_doc = _clone_run(_run_doc)
         run_doc.dataset_id = dst_doc.id
@@ -10848,7 +10619,6 @@ def _clone_extras(src_dataset, dst_dataset, now):
         id_map[str(_run_doc.id)] = str(run_doc.id)
         dst_doc.brain_methods[brain_key] = run_doc
 
-    # Clone evaluation runs
     for eval_key, _run_doc in src_doc.get_evaluations().items():
         run_doc = _clone_run(_run_doc)
         run_doc.dataset_id = dst_doc.id
@@ -10858,7 +10628,6 @@ def _clone_extras(src_dataset, dst_dataset, now):
         id_map[str(_run_doc.id)] = str(run_doc.id)
         dst_doc.evaluations[eval_key] = run_doc
 
-    # Clone other runs
     for run_key, _run_doc in src_doc.get_runs().items():
         run_doc = _clone_run(_run_doc)
         run_doc.dataset_id = dst_doc.id
@@ -10870,9 +10639,6 @@ def _clone_extras(src_dataset, dst_dataset, now):
 
     dst_doc.save()
 
-    # Run any registered extras cloners (e.g. execution store cloning).
-    # Best-effort: a failure here must not abort the clone, which has already
-    # copied the dataset and its samples.
     for cloner in _extras_cloners:
         try:
             cloner(src_dataset, dst_dataset, now, id_map)
@@ -10891,14 +10657,11 @@ def _clone_run(run_doc):
     _run_doc = run_doc.copy(new_id=True)
     _run_doc.results = None
 
-    # Unfortunately the only way to copy GridFS files is to read-write them...
-    # https://jira.mongodb.org/browse/TOOLS-2208
     if run_doc.results:
         run_doc.results.seek(0)
         results_bytes = run_doc.results.read()
         _run_doc.results.put(results_bytes, content_type="application/json")
     else:
-        # results_meta describes results; with none copied it describes nothing
         _run_doc.results_meta = {}
 
     return _run_doc
@@ -11006,7 +10769,7 @@ def _add_collection_with_new_ids(
             {
                 "$addFields": {
                     "_tmp": "$_sample_id",
-                    "_sample_id": {"$rand": {}},  # must exist for index
+                    "_sample_id": {"$rand": {}},
                 }
             },
             {"$project": {"_id": False}},
@@ -11119,7 +10882,6 @@ def _make_merge_samples_generator(
     overwrite=True,
     expand_schema=True,
 ):
-    # When inserting new samples, their media identity cannot be excluded
     if insert_new:
         identity_field = (
             "media_reference"
@@ -11227,9 +10989,6 @@ def _merge_samples_pipeline(
                 omit_fields
             )
 
-    #
-    # Prepare samples merge pipeline
-    #
 
     default_fields = set(
         src_collection._get_default_sample_fields(include_private=True)
@@ -11255,8 +11014,6 @@ def _merge_samples_pipeline(
                 project[v] = "$" + k
 
         if insert_new:
-            # Must include default fields when new samples may be inserted.
-            # Any extra fields here are omitted in `when_matched` pipeline
             if key_field == "media_reference":
                 project.pop(key_field, None)
 
@@ -11278,8 +11035,6 @@ def _merge_samples_pipeline(
     _omit_fields.discard(in_key_field)
 
     if insert_new:
-        # Can't omit default fields here when new samples may be inserted.
-        # Any extra fields here are omitted in `when_matched` pipeline
         _omit_fields -= default_fields
 
     if _omit_fields:
@@ -11289,9 +11044,6 @@ def _merge_samples_pipeline(
     if skip_existing:
         when_matched = "keepExisting"
     else:
-        # We had to include all default fields since they are required if new
-        # samples are inserted, but, when merging, the user may have wanted
-        # them excluded
         delete_fields = {"created_at"}
         if insert_new:
             if fields is not None:
@@ -11327,7 +11079,7 @@ def _merge_samples_pipeline(
             {
                 "$addFields": {
                     "_dataset_id": dst_dataset._doc.id,
-                    "created_at": now,  # only used when adding new samples
+                    "created_at": now,
                     "last_modified_at": now,
                 }
             },
@@ -11342,9 +11094,6 @@ def _merge_samples_pipeline(
         ]
     )
 
-    #
-    # Prepare frames merge pipeline
-    #
 
     if contains_videos:
         db_fields_map = src_collection._get_db_fields_map(frames=True)
@@ -11416,7 +11165,7 @@ def _merge_samples_pipeline(
                     "$addFields": {
                         "_dataset_id": dst_dataset._doc.id,
                         "_sample_id": "$_merge._id",
-                        "created_at": now,  # only used when adding new frames
+                        "created_at": now,
                         "last_modified_at": now,
                         "_merge": "$$REMOVE",
                     }
@@ -11432,33 +11181,17 @@ def _merge_samples_pipeline(
             ]
         )
 
-    #
-    # Perform the merge(s)
-    #
 
-    # Create unique indexes, if necessary
-    #
-    # These are required for the sample and frame $merge aggregations to work.
-    # If the indexes already exist, these are no-ops.
-    #
-    # Note that we don't cleanup these indexes after the operation completes
-    # because index creation/destruction can be expensive and thus we optimize
-    # for the case where the user will perform subsequent merges or other
-    # actions that would require this index to exist. Users are free to drop
-    # the index themselves via `drop_index()` if desired
     src_dataset.create_index(in_key_field, unique=True)
     dst_dataset.create_index(in_key_field, unique=True)
 
-    # Merge samples
     src_samples._aggregate(
         detach_frames=True, detach_groups=True, post_pipeline=sample_pipeline
     )
 
-    # Merge frames
     if contains_videos:
         src_videos._aggregate(frames_only=True, post_pipeline=frame_pipeline)
 
-    # Reload docs
     fos.Sample._reload_docs(dst_dataset._sample_collection_name)
     if contains_videos:
         fofr.Frame._reload_docs(dst_dataset._frame_collection_name)
@@ -11479,7 +11212,6 @@ def _merge_docs(
     else:
         schema = sample_collection.get_field_schema()
 
-    # Identify list fields that need merging
     if merge_lists:
         list_fields, elem_fields = _init_merge_lists(
             schema, fields=fields, omit_fields=omit_fields
@@ -11488,7 +11220,6 @@ def _merge_docs(
         list_fields = None
         elem_fields = None
 
-    # Identify embedded document fields that need merging
     if merge_embedded_docs:
         (
             doc_fields,
@@ -11505,16 +11236,6 @@ def _merge_docs(
         doc_list_fields = None
         doc_elem_fields = None
 
-    #
-    # It is possible that the user is mapping data *into* an embedded field
-    # eg: fields={"ground_truth": "data.gt"}
-    #
-    # We must handle such cases by:
-    #   1. always merging the "data" field, even if merging embedded documents
-    #      wasn't explicitly requested
-    #   2. moving any embedded list fields associated with "data" into the
-    #      per-doc lists
-    #
     if fields is not None:
         embedded_roots = set()
         for k, v in fields.items():
@@ -11551,7 +11272,6 @@ def _merge_docs(
                         _keep_elem_fields.append(f)
                 elem_fields[:] = _keep_elem_fields
 
-    # Handle merging of simple fields
     if overwrite:
         root_doc = "$$ROOT"
 
@@ -11609,7 +11329,6 @@ def _merge_docs(
 
         docs = [new_doc, root_doc]
 
-    # Handle merging of list fields
     if list_fields or elem_fields:
         doc = {}
 
@@ -11623,7 +11342,6 @@ def _merge_docs(
 
         docs.append(doc)
 
-    # Handle merging of embedded document fields
     if doc_fields:
         doc = {}
 
@@ -11888,7 +11606,6 @@ def _merge_embedded_doc_field(
         root_field = "$$new." + doc_field
         new_field = "$" + doc_field
 
-    # Handle merging of simple fields
     root_doc = root_field
     new_doc = {
         "$arrayToObject": {
@@ -11906,7 +11623,6 @@ def _merge_embedded_doc_field(
 
     docs = [root_doc, new_doc]
 
-    # Handle merging of nested list fields
     if list_fields or elem_fields:
         list_doc = {}
 
@@ -11958,7 +11674,6 @@ def _always_select_field(sample_collection, field):
     if not any(isinstance(stage, fot.SelectFields) for stage in view._stages):
         return view
 
-    # Manually insert `field` into all `SelectFields` stages
     _view = view._base_view
     for stage in view._stages:
         if isinstance(stage, fot.SelectFields):
@@ -12049,8 +11764,6 @@ def _adopt_media_sources(dataset, samples):
     """Carries the media sources of another dataset, or of a collection of its
     samples, into this dataset, so their references stay resolvable wherever
     the samples land. Each sample carries its own reference."""
-    # Entries carry where their source is, not the root id its own dataset
-    # files it under; recording files them under this dataset's roots
     if isinstance(samples, foc.SampleCollection):
         media_sources = fmm._media_sources_by_id(
             samples._root_dataset
@@ -12091,8 +11804,6 @@ def _get_media_identity_mode(samples):
         return "filepath"
 
     if isinstance(samples, foo.DatasetDocument):
-        # the roots table stays with a lean-loaded document; its sources are
-        # read only when something resolves media
         return "reference" if samples._media_roots else "filepath"
 
     if isinstance(samples, dict):
@@ -12135,8 +11846,6 @@ def _validate_media_source_iterable(dataset, samples):
             % dataset.name
         )
 
-    # Read once, checked per sample as it streams past: a batch is only as
-    # resolvable as its least resolvable reference
     recorded = fmm._recorded_media_source_ids(dataset)
     yield _validated_media_source(dataset, first, recorded)
     for sample in samples:

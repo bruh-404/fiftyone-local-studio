@@ -29,6 +29,34 @@ from fiftyone.server.scalars import BSONArray, JSON
 _LABEL_TAGS = "_label_tags"
 _TEMPORAL_TAGS = "_temporal_tags"
 
+
+def _has_explicit_order_stage(view) -> bool:
+    for stage in getattr(view, "_stages", None) or ():
+        if isinstance(
+            stage,
+            (
+                fosg.SortBy,
+                fosg.SortBySimilarity,
+                fosg.Shuffle,
+                fosg.Take,
+                fosg.GroupBy,
+            ),
+        ):
+            return True
+        if isinstance(stage, fosg.Select) and bool(getattr(stage, "ordered", False)):
+            return True
+    return False
+
+
+def _ensure_deterministic_order(view, sort_by=None, sample_filter=None):
+    if sort_by:
+        return view
+    if sample_filter is not None and getattr(sample_filter, "id", None):
+        return view
+    if _has_explicit_order_stage(view):
+        return view
+    return view.sort_by("id", reverse=False, create_index=False)
+
 def _make_group_field_stage(view):
     group_by = next(
         (s for s in view._stages if isinstance(s, fosg.GroupBy)), None
@@ -163,6 +191,10 @@ def get_view(
                 sort_by=sort_by,
                 desc=desc,
             )
+        else:
+            view = _ensure_deterministic_order(
+                view, sort_by=sort_by, sample_filter=sample_filter
+            )
 
         return view
 
@@ -242,6 +274,8 @@ def get_extended_view(
 
     if sort_by:
         view = view.sort_by(sort_by, reverse=bool(desc), create_index=False)
+    else:
+        view = _ensure_deterministic_order(view, sort_by=sort_by)
 
     for stage in view._stages:
         if isinstance(stage, fosg.GroupBy):

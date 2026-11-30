@@ -56,21 +56,6 @@ _db_service = None
 _connect_lock = threading.RLock()
 
 
-#
-# IMPORTANT DATABASE CONFIG REQUIREMENTS
-#
-# All past and future versions of FiftyOne must be able to deduce the
-# database's current version and type from the `config` collection without an
-# error being raised so that migrations can be properly run and, if necessary,
-# informative errors can be raised alerting the user that they are using the
-# wrong version or type of client.
-#
-# This is currently guaranteed because:
-#   - `DatabaseConfigDocument` is declared as non-strict, so any past or future
-#     fields that are not currently defined will not cause an error
-#   - All declared fields are optional, and we have promised ourselves that
-#     their type and meaning will never change
-#
 
 
 @dataclasses.dataclass(init=False)
@@ -81,8 +66,6 @@ class DatabaseConfigDocument:
     type: str
 
     def __init__(self, conn, version=None, type=None, *args, **kwargs):
-        # Create our own __init__ so we can ignore extra kwargs/unknown fields
-        # from other versions
         self._conn = conn
         self.version = version
         self.type = type
@@ -115,26 +98,10 @@ def get_db_config():
         save = True
 
     if config.version is None:
-        #
-        # If the database has no version, then assume the version of the client
-        # that is currently connecting to it.
-        #
-        # This needs to be implemented here rather than in a migration because
-        # this information is required in order to run migrations...
-        #
         config.version = foc.VERSION
         save = True
 
     if config.type is None:
-        #
-        # If the database has no type, then assume the type of the client that
-        # is currently connecting to it.
-        #
-        # This needs to be implemented here rather than in a migration because
-        # this information is required in order to decide if a client is
-        # allowed to connect to the database at all (a precursor to running a
-        # migration)...
-        #
         config.type = foc.CLIENT_TYPE
         save = True
 
@@ -152,15 +119,12 @@ def _handle_multiple_config_docs(conn, config_docs):
             len(config_docs),
         )
 
-        # Use aggregation to be sure that even under heavy concurrency, we
-        # don't accidentally delete all the docs
         conn.config.aggregate(
             [{"$sort": {"_id": -1}}, {"$limit": 1}, {"$out": "config"}]
         )
 
         config_doc = next(iter(conn.config.find()))
     else:
-        # Use the newest one
         config_doc = max(config_docs, key=lambda d: d["_id"])
 
     return config_doc
@@ -227,7 +191,6 @@ def establish_db_conn(config):
         )
         _validate_db_version(config, _client)
 
-        # Register cleanup method
         atexit.register(_delete_non_persistent_datasets_if_allowed)
 
         mongoengine.connect(config.database_name, **_connection_kwargs)
@@ -248,15 +211,12 @@ def establish_db_conn(config):
 
 
 def _is_client_closed(client):
-    # check if the pymongo or motor client is closed or None
     if client is None:
         return True
 
-    # check pymongo client
     if getattr(client, "_closed", False):
         return True
 
-    # check motor client
     if isinstance(client, mtr.AsyncIOMotorClient):
         return getattr(client.delegate, "_closed", False)
 
@@ -273,9 +233,6 @@ def _connect():
 
 def _disconnect():
     global _client, _async_client
-    # Explicitly call close to ensure that client and
-    # server-side resources are freed
-    # https://jira.mongodb.org/browse/PYTHON-3606
     if _client:
         try:
             _client.close()
@@ -293,8 +250,6 @@ def _disconnect():
 
 
 def _async_connect(use_global=False):
-    # Regular connect here first, to ensure connection kwargs are established
-    #   for below.
     _connect()
 
     global _async_client
@@ -436,8 +391,6 @@ def aggregate(
 def _do_pooled_aggregate(
     collection, pipelines, hints, _stream=False, **kwargs
 ):
-    # @todo: MongoDB 5.0 supports snapshots which can be used to make the
-    # results consistent, i.e. read from the same point in time
 
     def _aggregate(args):
         pipeline, hint = args
@@ -448,9 +401,6 @@ def _do_pooled_aggregate(
         return list(collection.aggregate(pipeline, **next_kwargs))
 
     if _stream:
-        # When `unwind` is used, each aggregation runs in its own independent pipeline.
-        # If streaming is enabled, return a list of cursors so each pipeline's results
-        # can be consumed independently downstream.
         return [
             collection.aggregate(
                 pipeline,
@@ -611,7 +561,6 @@ def drop_orphan_collections(dry_run=False):
             colls_in_use.add(sample_coll_name)
             colls_in_use.add("frames." + sample_coll_name)
 
-    # Only collections with these prefixes may be deleted
     coll_prefixes = ("samples.", "frames.", "patches.", "clips.")
 
     for coll_name in conn.list_collection_names():
@@ -677,8 +626,6 @@ def drop_orphan_generated_datasets(dry_run=False):
         if name is not None:
             saved_generated_datasets_in_use.add(name)
 
-    # All datasets whose sample collections don't start with `samples.` are
-    # generated datasets
     query = {
         "sample_collection_name": {"$not": {"$regex": "^samples\\."}},
         "persistent": True,
@@ -1293,7 +1240,6 @@ def _patch_referenced_docs(
     dataset_id = dataset_dict["_id"]
     ids_from_dataset_list = dataset_dict.get(field_name, [])
 
-    # {id: name} in collection_name
     doc_id_to_name = {}
     for ref_doc_dict in conn[collection_name].find(
         {"_dataset_id": dataset_id}
@@ -1303,7 +1249,6 @@ def _patch_referenced_docs(
         except:
             pass
 
-    # Make sure docs in `views` collection match IDs in `dataset_dict`
     ids_from_dataset_set = set(ids_from_dataset_list)
     ids_from_collection = set(doc_id_to_name)
     made_changes = False
@@ -1449,10 +1394,8 @@ def _patch_runs(dataset_name, runs_field, run_cls, run_str, dry_run=False):
 
     dataset_id = dataset_dict["_id"]
 
-    # {key: id} in dataset_dict
     runs_dict = dataset_dict.get(runs_field, {})
 
-    # {key: id} in runs collection
     rd = {}
     for run_dict in conn.runs.find({"_dataset_id": dataset_id}):
         try:
@@ -1462,8 +1405,6 @@ def _patch_runs(dataset_name, runs_field, run_cls, run_str, dry_run=False):
         except:
             pass
 
-    # In order for a run to be valid, its ``(key, id)`` must match in both
-    # `dataset_dict` and the `runs` collection
     runs = set(runs_dict.items())
     run_docs = set(rd.items())
     made_changes = False
@@ -1627,7 +1568,6 @@ def delete_saved_view(dataset_name, view_name, dry_run=False):
     dataset_id = dataset_dict["_id"]
     saved_views = dataset_dict.get("saved_views", [])
 
-    # {name: id} in `views` collection
     sd = {}
     for saved_view_dict in conn.views.find({"_dataset_id": dataset_id}):
         try:
@@ -1729,7 +1669,6 @@ def delete_workspace(dataset_name, workspace_name, dry_run=False):
     dataset_id = dataset_dict["_id"]
     workspaces = dataset_dict.get("workspaces", [])
 
-    # {name: id} in `workspaces` collection
     sd = {}
     for workspace_dict in conn.workspaces.find({"_dataset_id": dataset_id}):
         try:
@@ -2063,15 +2002,12 @@ def get_indexed_values(
             return [{"id": str(doc["_id"])} for doc in cursor]
 
         if values_only:
-            # If `values_only` is True, we need to extract the values from the dict
             if isinstance(field_or_fields, str):
-                # Flatten single field values for consistency with `values()`
                 return [doc[field_or_fields] for doc in cursor]
             return [list(doc.values()) for doc in cursor]
 
         return list(cursor)
     except Exception as e:
-        # Error may contain some extra info that may be useful for debugging
         logger.debug("Error getting indexed values using hint:\n %s", e)
 
         if "hint provided does not correspond to an existing index" in str(e):
@@ -2086,15 +2022,12 @@ def get_indexed_values(
 def _iter_indexed_values(
     collection, field_or_fields, *, index_key=None, query=None
 ):
-    # It's possible to create an index with a custom name. However, if not specified,
-    # the hint will use the default index name, which is constructed from the field name(s)
-    # joined with "_1".
     hint = index_key
     proj = {"_id": 0}
 
     if field_or_fields == "id" or field_or_fields == "_id":
         proj = {"_id": 1}
-        hint = "_id_"  # special case for _id
+        hint = "_id_"
     else:
         if isinstance(field_or_fields, str):
             proj[field_or_fields] = 1
@@ -2211,9 +2144,6 @@ def _get_saved_view_ids(dataset_dict):
     view_ids = []
 
     for view_doc_or_id in dataset_dict.get("saved_views", []):
-        # Saved view docs used to be stored directly in `dataset_dict`.
-        # Such data could be encountered here because datasets are lazily
-        # migrated
         if isinstance(view_doc_or_id, ObjectId):
             view_ids.append(view_doc_or_id)
 
@@ -2224,9 +2154,6 @@ def _get_workspace_ids(dataset_dict):
     workspace_ids = []
 
     for workspace_doc_or_id in dataset_dict.get("workspaces", []):
-        # Workspace docs used to be stored directly in `dataset_dict`.
-        # Such data could be encountered here because datasets are lazily
-        # migrated
         if isinstance(workspace_doc_or_id, ObjectId):
             workspace_ids.append(workspace_doc_or_id)
 
@@ -2238,9 +2165,6 @@ def _get_run_ids(dataset_dict):
 
     for runs_field in _RUNS_FIELDS:
         for run_doc_or_id in dataset_dict.get(runs_field, {}).values():
-            # Run docs used to be stored directly in `dataset_dict`.
-            # Such data could be encountered here because datasets are lazily
-            # migrated
             if isinstance(run_doc_or_id, ObjectId):
                 run_ids.append(run_doc_or_id)
 
@@ -2256,9 +2180,6 @@ def _get_result_ids(conn, dataset_dict):
             if isinstance(run_doc_or_id, ObjectId):
                 run_ids.append(run_doc_or_id)
             elif isinstance(run_doc_or_id, dict):
-                # Run docs used to be stored directly in `dataset_dict`.
-                # Such data could be encountered here because datasets are
-                # lazily migrated
                 result_id = run_doc_or_id.get("results", None)
                 if result_id is not None:
                     result_ids.append(result_id)
@@ -2273,7 +2194,6 @@ def _get_result_ids(conn, dataset_dict):
 
 
 def _delete_saved_views(conn, view_ids):
-    # Saved *generated* views have associated datasets that need dropping
     generated_dataset_names = set()
     for view_doc in conn.views.find({"_id": {"$in": view_ids}}):
         name = _get_generated_dataset_name_for_saved_view_if_any(view_doc)
@@ -2293,8 +2213,6 @@ def _make_datasets_non_persistent(conn, names):
 
 
 def _get_generated_dataset_name_for_saved_view_if_any(view_doc):
-    # By convention all views that use generated datasets store its
-    # name in a `_state.name` parameter
     for view_stage_str in view_doc.get("view_stages", []):
         try:
             view_stage_dict = json_util.loads(view_stage_str)
@@ -2463,7 +2381,6 @@ def _update_fc_version(client: pymongo.MongoClient):
             server_version.major
             >= foc.MONGODB_SERVER_FCV_REQUIRED_CONFIRMATION.major
         ):
-            # Server version 7.0+ added the confirm flag
             cmd["confirm"] = True
 
         try:
