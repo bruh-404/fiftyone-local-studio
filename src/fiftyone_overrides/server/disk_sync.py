@@ -3298,6 +3298,8 @@ def _clamp_bbox_raw(bbox) -> tuple[float, float, float, float] | None:
     y0 = max(0.0, min(1.0, y0))
     bw = max(0.0, min(1.0 - x0, bw))
     bh = max(0.0, min(1.0 - y0, bh))
+    if bw <= 1e-6 or bh <= 1e-6:
+        return None
     return (x0, y0, bw, bh)
 
 def _normalize_label_sig(val) -> list[tuple]:

@@ -7061,6 +7061,12 @@ export function FoSaveExitModalHost() {
             if (data.shutdown_scheduled) {
               window.__foShutdownDone = true;
               setShutdownDone(true);
+              setTimeout(() => {
+                try {
+                  window.open("", "_self");
+                  window.close();
+                } catch (_e) {}
+              }, 450);
             } else {
               loadPlan();
             }

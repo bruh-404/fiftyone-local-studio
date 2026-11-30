@@ -28,6 +28,34 @@ _SHUTDOWN_STARTED = threading.Event()
 _LAST_ACTIVE_DATASET: str | None = None
 
 _GRACE_SECONDS = 4.0
+_STATE_DIR = Path.home() / ".fiftyone_local_studio"
+
+
+def _get_shutdown_flag_path(port: int | None = None) -> Path:
+    p = port
+    if p is None:
+        try:
+            p = int(os.environ.get("FO_STUDIO_PORT") or "5151")
+        except Exception:
+            p = 5151
+    return _STATE_DIR / f"shutdown_{p}.flag"
+
+
+def _write_shutdown_flag(port: int | None = None) -> None:
+    try:
+        _STATE_DIR.mkdir(parents=True, exist_ok=True)
+        _get_shutdown_flag_path(port).write_text(str(time.time()), encoding="utf-8")
+    except Exception:
+        pass
+
+
+def _clear_shutdown_flag(port: int | None = None) -> None:
+    try:
+        fp = _get_shutdown_flag_path(port)
+        if fp.is_file():
+            fp.unlink()
+    except Exception:
+        pass
 
 
 def _format_eta(sec: float | None) -> str:
@@ -312,14 +340,16 @@ def run_save_all_changes(
         }
 
 
-def _trigger_server_exit(delay_sec: float = 0.8) -> None:
+def _trigger_server_exit(delay_sec: float = 0.7) -> None:
+    _write_shutdown_flag()
+
     def _exit_worker() -> None:
         time.sleep(max(0.1, delay_sec))
         try:
             os.kill(os.getpid(), signal.SIGTERM)
         except Exception:
             pass
-        time.sleep(1.5)
+        time.sleep(0.8)
         os._exit(0)
 
     t = threading.Thread(target=_exit_worker, daemon=True)
@@ -489,6 +519,60 @@ def record_client_tab_close(tab_id: str, dataset_name: str | None = None) -> dic
     return {"ok": True, "scheduled": scheduled}
 
 
+def _clean_stop_services(session: Any, srv_service: Any, port: int) -> None:
+    try:
+        client = getattr(session, "_client", None)
+        if client is not None:
+            client.close()
+    except Exception:
+        pass
+
+    if srv_service is not None:
+        child = getattr(srv_service, "child", None)
+        if child is not None:
+            try:
+                if child.stdin:
+                    child.stdin.close()
+            except Exception:
+                pass
+            try:
+                child.wait(timeout=2.5)
+            except Exception:
+                try:
+                    child.terminate()
+                    child.wait(timeout=1.5)
+                except Exception:
+                    pass
+
+    try:
+        from fiftyone.core.odm.database import get_db_conn
+
+        get_db_conn().admin.command("fsync")
+    except Exception:
+        pass
+
+    try:
+        from fiftyone.core.service import DatabaseService
+
+        db_svc = getattr(DatabaseService, "_instance", None)
+        if db_svc is not None:
+            db_child = getattr(db_svc, "child", None)
+            if db_child is not None:
+                try:
+                    if db_child.stdin:
+                        db_child.stdin.close()
+                except Exception:
+                    pass
+                try:
+                    db_child.wait(timeout=3.0)
+                except Exception:
+                    pass
+    except Exception:
+        pass
+
+    _clear_shutdown_flag(port)
+
+
 def run_cli_with_safe_shutdown() -> int:
     """Entrypoint wrapper for fiftyone CLI that saves all changes with live progress on Ctrl+C."""
     args = sys.argv[1:]
@@ -578,6 +662,10 @@ def run_cli_with_safe_shutdown() -> int:
         except Exception:
             pass
 
+    os.environ["FO_STUDIO_PORT"] = str(port)
+    _clear_shutdown_flag(port)
+    flag_path = _get_shutdown_flag_path(port)
+
     ds_obj = None
     if dataset_arg and fo.dataset_exists(dataset_arg):
         ds_obj = fo.load_dataset(dataset_arg)
@@ -597,27 +685,46 @@ def run_cli_with_safe_shutdown() -> int:
 
     server_exited_cleanly = False
     while not stop_event.is_set():
+        if flag_path.is_file():
+            server_exited_cleanly = True
+            break
         if srv_service is not None:
             try:
-                proc = getattr(srv_service, "_child", None)
+                proc = getattr(srv_service, "child", None)
                 if proc is not None and proc.poll() is not None:
                     server_exited_cleanly = True
                     break
             except Exception:
                 pass
-        time.sleep(0.35)
+        time.sleep(0.15)
 
     if server_exited_cleanly:
-        sys.stdout.write("\n[OK] FiftyOne Local Studio closed safely after saving all changes.\n")
-        sys.stdout.flush()
         try:
-            session.close()
+            client = getattr(session, "_client", None)
+            if client is not None:
+                client.close()
         except Exception:
             pass
-        return 0
+        if srv_service is not None:
+            proc = getattr(srv_service, "child", None)
+            if proc is not None:
+                try:
+                    proc.wait(timeout=2.0)
+                except Exception:
+                    pass
+        sys.stdout.write("\n[OK] All changes saved successfully! FiftyOne Local Studio closed.\n")
+        sys.stdout.flush()
+        _clean_stop_services(session, srv_service, port)
+        os._exit(0)
 
     with saving_lock:
         sigint_hits["saving"] = True
+        try:
+            client = getattr(session, "_client", None)
+            if client is not None:
+                client.close()
+        except Exception:
+            pass
         sys.stdout.write("\n[FiftyOne Local Studio] Ctrl+C detected — saving all changes before exit...\n")
         sys.stdout.flush()
         try:
@@ -640,14 +747,9 @@ def run_cli_with_safe_shutdown() -> int:
 
         sys.stdout.write("[FiftyOne Local Studio] Closing server safely...\n")
         sys.stdout.flush()
-        try:
-            session.close()
-        except Exception:
-            pass
-        try:
-            if srv_service is not None:
-                srv_service.stop()
-        except Exception:
-            pass
+        _clean_stop_services(session, srv_service, port)
+        sys.stdout.write("[OK] Closed safely.\n")
+        sys.stdout.flush()
+        os._exit(0)
 
     return 0
