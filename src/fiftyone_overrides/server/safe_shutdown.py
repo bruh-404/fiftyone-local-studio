@@ -162,11 +162,14 @@ def run_save_all_changes(
         _write_coco_categories_locked,
         _write_yolo_yaml_locked,
         ensure_annotation_schema,
+        flush_pending_disk_syncs,
         inspect_dataset_folder,
+        invalidate_facets_cache,
         invalidate_view_ids_cache,
         sync_sample_labels_to_disk,
     )
 
+    flush_pending_disk_syncs(timeout=15.0)
     t_start = time.time()
 
     def _emit(pct: float, proc: int, tot: int, eta: float | None, msg: str) -> None:

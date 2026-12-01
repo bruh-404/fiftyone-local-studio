@@ -20,7 +20,7 @@ from starlette.requests import Request
 import fiftyone as fo
 import fiftyone.core.frame as fof
 from fiftyone.server import decorators, utils
-from fiftyone.server.disk_sync import sync_sample_labels_to_disk
+from fiftyone.server.disk_sync import enqueue_sample_disk_sync
 from fiftyone.server.exceptions import DbVersionMismatchError
 from fiftyone.server.utils.datasets import (
     get_dataset,
@@ -388,7 +388,7 @@ def save_sample(
             "Could not reload sample %s after save due to: %s", sample.id, e
         )
 
-    sync_sample_labels_to_disk(sample.dataset, sample)
+    enqueue_sample_disk_sync(sample.dataset.name, str(sample.id))
 
     return generate_sample_etag(sample)
 

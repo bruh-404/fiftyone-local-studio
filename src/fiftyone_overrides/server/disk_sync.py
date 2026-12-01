@@ -1524,11 +1524,12 @@ def _write_sample_yolo_labels(dataset: fo.Dataset, sample: fo.Sample, disk_sync:
             add_class_to_dataset_and_disk(dataset, cname, label_field=label_field)
             classes = get_ordered_classes(dataset, label_field=label_field)
         cls_id = classes.index(cname)
-        x0, y0, bw, bh = (float(v) for v in bbox)
+        clamped = _clamp_bbox_raw(bbox)
+        if clamped is None:
+            continue
+        x0, y0, bw, bh = clamped
         cx = max(0.0, min(1.0, x0 + bw / 2.0))
         cy = max(0.0, min(1.0, y0 + bh / 2.0))
-        bw = max(0.0, min(1.0, bw))
-        bh = max(0.0, min(1.0, bh))
         lines.append(f"{cls_id} {cx:.6f} {cy:.6f} {bw:.6f} {bh:.6f}")
 
     content = ("\n".join(lines) + "\n") if lines else ""
@@ -1663,6 +1664,65 @@ def _write_sample_voc_labels(dataset: fo.Dataset, sample: fo.Sample, disk_sync: 
         xml_str = ET.tostring(ann, encoding="unicode")
         _atomic_write_text(xp, xml_str)
     return str(xp)
+
+_SYNC_QUEUE_LOCK = threading.Lock()
+_SYNC_QUEUE_COND = threading.Condition(_SYNC_QUEUE_LOCK)
+_SYNC_QUEUE_ITEMS: list[tuple[str, str]] = []
+_SYNC_QUEUE_SET: set[tuple[str, str]] = set()
+_SYNC_QUEUE_IN_FLIGHT = 0
+_SYNC_WORKER_STARTED = False
+
+
+def _sync_worker_loop() -> None:
+    global _SYNC_QUEUE_IN_FLIGHT
+    while True:
+        with _SYNC_QUEUE_COND:
+            while not _SYNC_QUEUE_ITEMS:
+                _SYNC_QUEUE_COND.wait()
+            item = _SYNC_QUEUE_ITEMS.pop(0)
+            _SYNC_QUEUE_SET.discard(item)
+            _SYNC_QUEUE_IN_FLIGHT += 1
+        ds_name, sid = item
+        try:
+            if fo.dataset_exists(ds_name):
+                ds = fo.load_dataset(ds_name, reload=False)
+                if (ds.info.get("disk_sync") or {}).get("enabled"):
+                    sample = ds[sid]
+                    sync_sample_labels_to_disk(ds, sample)
+        except Exception:
+            pass
+        finally:
+            with _SYNC_QUEUE_COND:
+                _SYNC_QUEUE_IN_FLIGHT = max(0, _SYNC_QUEUE_IN_FLIGHT - 1)
+                if not _SYNC_QUEUE_ITEMS and _SYNC_QUEUE_IN_FLIGHT == 0:
+                    _SYNC_QUEUE_COND.notify_all()
+
+
+def enqueue_sample_disk_sync(dataset_name: str, sample_id: str) -> None:
+    global _SYNC_WORKER_STARTED
+    if not dataset_name or not sample_id:
+        return
+    key = (str(dataset_name), str(sample_id))
+    with _SYNC_QUEUE_COND:
+        if not _SYNC_WORKER_STARTED:
+            t = threading.Thread(target=_sync_worker_loop, daemon=True)
+            t.start()
+            _SYNC_WORKER_STARTED = True
+        if key not in _SYNC_QUEUE_SET:
+            _SYNC_QUEUE_SET.add(key)
+            _SYNC_QUEUE_ITEMS.append(key)
+        _SYNC_QUEUE_COND.notify_all()
+
+
+def flush_pending_disk_syncs(timeout: float = 15.0) -> None:
+    deadline = time.time() + max(0.5, float(timeout))
+    with _SYNC_QUEUE_COND:
+        while _SYNC_QUEUE_ITEMS or _SYNC_QUEUE_IN_FLIGHT > 0:
+            rem = deadline - time.time()
+            if rem <= 0:
+                break
+            _SYNC_QUEUE_COND.wait(timeout=min(0.25, rem))
+
 
 def sync_sample_labels_to_disk(dataset: fo.Dataset, sample: fo.Sample) -> str | None:
     """Persist updated labels/bounding boxes for a single sample back to its disk file."""
@@ -1966,7 +2026,8 @@ def _write_coco_categories_locked(coco_files: list[dict], classes: list[str]) ->
         _atomic_write_text(jp, json.dumps(payload, indent=2, ensure_ascii=False))
 
 def sync_app_to_disk(dataset: fo.Dataset) -> dict:
-    """Apply current FiftyOne App samples, deletions, labels, and classes onto disk."""
+    """Apply current FiftyOne App samples, deletions, labels, and classes onto disk (dirty-only)."""
+    flush_pending_disk_syncs(timeout=15.0)
     disk_sync = dict(dataset.info.get("disk_sync") or {})
     root_raw = disk_sync.get("root_dir")
     if not root_raw or not os.path.isdir(root_raw):
@@ -1977,8 +2038,10 @@ def sync_app_to_disk(dataset: fo.Dataset) -> dict:
     if not info.get("valid"):
         raise ValueError(info.get("error") or "Disk folder failed validation.")
 
+    detected = info["detected_type"]
     label_field = disk_sync.get("label_field") or info.get("label_field") or "ground_truth"
     classes = _collect_app_classes(dataset, label_field, [])
+    prev_disk_classes = [str(c).strip() for c in (info.get("classes") or []) if str(c).strip()]
 
     disk_sync["enabled"] = True
     disk_sync["classes"] = list(classes)
@@ -1991,35 +2054,101 @@ def sync_app_to_disk(dataset: fo.Dataset) -> dict:
         dataset.default_classes = list(classes)
     dataset.save()
 
-    if info["detected_type"] == "yolo" and disk_sync.get("yaml_path"):
-        with _DISK_LOCK:
-            _write_yolo_yaml_locked(
-                Path(disk_sync["yaml_path"]), classes, info.get("splits")
-            )
-    elif info["detected_type"] == "coco":
-        with _DISK_LOCK:
-            _write_coco_categories_locked(disk_sync.get("coco_files") or [], classes)
+    classes_changed = False
+    if detected == "yolo" and disk_sync.get("yaml_path"):
+        if prev_disk_classes != classes:
+            with _DISK_LOCK:
+                _write_yolo_yaml_locked(
+                    Path(disk_sync["yaml_path"]), classes, info.get("splits")
+                )
+            classes_changed = True
+    elif detected == "coco":
+        if set(prev_disk_classes) != set(classes):
+            with _DISK_LOCK:
+                _write_coco_categories_locked(disk_sync.get("coco_files") or [], classes)
+            classes_changed = True
 
-    raw_records = _collect_disk_records(info, list(info.get("classes") or []))
-    app_paths = {
-        os.path.normcase(os.path.abspath(fp)) for fp in dataset.values("filepath")
-    }
+    disk_by_path = _collect_disk_signatures_fast(info, classes if classes_changed else prev_disk_classes)
+
+    projection = {"_id": 1, "filepath": 1, "split": 1, "disk_label_path": 1}
+    if label_field:
+        projection[label_field] = 1
+
+    app_paths: set[str] = set()
+    app_only_docs: list[dict] = []
+    dirty_sample_ids: list[str] = []
+
+    for doc in dataset._sample_collection.find({}, projection):
+        raw_fp = str(doc.get("filepath") or "")
+        if not raw_fp:
+            continue
+        norm_fp = os.path.normcase(os.path.abspath(raw_fp))
+        app_paths.add(norm_fp)
+        if norm_fp not in disk_by_path:
+            app_only_docs.append(doc)
+        elif detected in ("yolo", "coco", "voc"):
+            dsig = disk_by_path[norm_fp]
+            asig = _normalize_label_sig(doc.get(label_field))
+            if dsig is not None and (classes_changed or _label_sigs_differ(dsig, asig)):
+                dirty_sample_ids.append(str(doc["_id"]))
+
+    copied_to_disk = 0
+    splits_meta = info.get("splits") or {}
+    default_split_info = next(iter(splits_meta.values()), None)
+    root_path = Path(info["root_dir"])
+    for doc in app_only_docs:
+        src_fp = Path(str(doc.get("filepath") or ""))
+        if not src_fp.is_file():
+            continue
+        sp_name = str(doc.get("split") or "").strip()
+        sp_info = splits_meta.get(sp_name) or default_split_info
+        target_dir = Path(sp_info["images_dir"]) if sp_info and sp_info.get("images_dir") else root_path
+        target_dir.mkdir(parents=True, exist_ok=True)
+        dst_fp = target_dir / src_fp.name
+        if dst_fp.exists():
+            stem = src_fp.stem
+            suf = src_fp.suffix
+            idx_num = 1
+            while dst_fp.exists():
+                dst_fp = target_dir / f"{stem}_{idx_num}{suf}"
+                idx_num += 1
+        try:
+            with _DISK_LOCK:
+                shutil.copy2(src_fp, dst_fp)
+            sample = dataset[str(doc["_id"])]
+            sample.filepath = str(dst_fp)
+            if detected == "yolo":
+                lbl_p = _derive_yolo_label_path(dst_fp, root_dir=root_path, splits_meta=splits_meta)
+                sample["disk_label_path"] = str(lbl_p)
+            sample.save()
+            app_paths.add(os.path.normcase(os.path.abspath(str(dst_fp))))
+            dirty_sample_ids.append(str(doc["_id"]))
+            copied_to_disk += 1
+        except Exception:
+            pass
+
     disk_extras = [
-        rec
-        for rec in raw_records
-        if os.path.normcase(os.path.abspath(rec["filepath"])) not in app_paths
+        {"filepath": fp}
+        for fp in disk_by_path.keys()
+        if fp not in app_paths
     ]
     trash_res = {"moved_files": 0}
     if disk_extras:
         trash_res = sync_deleted_samples_to_disk(dataset, disk_extras)
 
-    _attach_sample_disk_links(dataset, info)
-
     synced_labels = 0
-    if info["detected_type"] in ("yolo", "coco", "voc"):
-        for sample in dataset:
-            if sync_sample_labels_to_disk(dataset, sample):
-                synced_labels += 1
+    if detected in ("yolo", "coco", "voc") and dirty_sample_ids:
+        seen_dirty: set[str] = set()
+        for sid in dirty_sample_ids:
+            if sid in seen_dirty:
+                continue
+            seen_dirty.add(sid)
+            try:
+                sample = dataset[sid]
+                if sync_sample_labels_to_disk(dataset, sample):
+                    synced_labels += 1
+            except Exception:
+                pass
 
     if label_field in dataset.get_field_schema():
         ensure_annotation_schema(
@@ -2029,8 +2158,12 @@ def sync_app_to_disk(dataset: fo.Dataset) -> dict:
             overwrite_classes=True,
         )
 
+    invalidate_facets_cache(dataset.name)
+    invalidate_view_ids_cache(dataset.name)
+
     return {
         "removed_on_disk": len(disk_extras),
+        "copied_to_disk": copied_to_disk,
         "moved_files": trash_res.get("moved_files", 0),
         "synced_labels": synced_labels,
         "total": len(dataset),
@@ -2043,6 +2176,7 @@ def disable_disk_sync(dataset: fo.Dataset) -> dict:
     disk_sync["enabled"] = False
     dataset.info["disk_sync"] = disk_sync
     dataset.save()
+    invalidate_facets_cache(dataset.name)
     return disk_sync
 
 def sync_dataset_from_disk(dataset: fo.Dataset) -> dict:
@@ -3202,6 +3336,19 @@ def list_datasets_summary() -> list[dict]:
             logger.debug("Skipping dataset '%s' in summary: %s", name, exc)
     return summaries
 
+_FACETS_CACHE_LOCK = threading.Lock()
+_FACETS_CACHE: dict[str, tuple[float, int, bool, dict]] = {}
+_FACETS_CACHE_TTL = 20.0
+
+
+def invalidate_facets_cache(dataset_name: str | None = None) -> None:
+    with _FACETS_CACHE_LOCK:
+        if not dataset_name:
+            _FACETS_CACHE.clear()
+        else:
+            _FACETS_CACHE.pop(dataset_name, None)
+
+
 def get_dataset_facets(dataset_name: str, ensure_meta: bool = False) -> dict:
     """Return split field, split values, label filter path, classes, and resolutions for quick UI filters."""
     if not dataset_name or not fo.dataset_exists(dataset_name):
@@ -3216,6 +3363,18 @@ def get_dataset_facets(dataset_name: str, ensure_meta: bool = False) -> dict:
         }
 
     ds = fo.load_dataset(dataset_name, reload=True)
+    ds_count = len(ds)
+    disk_sync = ds.info.get("disk_sync") or {}
+    sync_flag = bool(disk_sync.get("enabled"))
+    now = time.time()
+    if not ensure_meta:
+        with _FACETS_CACHE_LOCK:
+            cached = _FACETS_CACHE.get(dataset_name)
+            if cached is not None:
+                c_ts, c_cnt, c_sync, c_res = cached
+                if (now - c_ts) < _FACETS_CACHE_TTL and c_cnt == ds_count and c_sync == sync_flag and c_res.get("metadata_ready"):
+                    return c_res
+
     missing_meta = ds._sample_collection.find_one(_MISSING_META_QUERY, {"_id": 1}) is not None
     if ensure_meta and missing_meta:
         ensure_dataset_metadata(ds)
@@ -3224,7 +3383,6 @@ def get_dataset_facets(dataset_name: str, ensure_meta: bool = False) -> dict:
         _ensure_metadata_bg(dataset_name)
     resolutions = _query_dataset_resolutions(ds)
     schema = ds.get_field_schema()
-    disk_sync = ds.info.get("disk_sync") or {}
 
     split_field = None
     splits: list[str] = []
@@ -3272,7 +3430,7 @@ def get_dataset_facets(dataset_name: str, ensure_meta: bool = False) -> dict:
             except Exception:
                 pass
 
-    return {
+    result_payload = {
         "split_field": split_field,
         "splits": splits,
         "label_field": label_field,
@@ -3289,6 +3447,9 @@ def get_dataset_facets(dataset_name: str, ensure_meta: bool = False) -> dict:
         if disk_sync
         else None,
     }
+    with _FACETS_CACHE_LOCK:
+        _FACETS_CACHE[dataset_name] = (time.time(), ds_count, sync_flag, result_payload)
+    return result_payload
 
 def _clamp_bbox_raw(bbox) -> tuple[float, float, float, float] | None:
     if not bbox or len(bbox) != 4:
@@ -3375,6 +3536,8 @@ def _parse_yolo_sig_fast(lbl_path: Path, classes: list[str]) -> list[tuple]:
                 bh = y1 - y0
         except ValueError:
             continue
+        if bw <= 1e-6 or bh <= 1e-6:
+            continue
         lbl = classes[cls_id] if 0 <= cls_id < n_cls else f"class_{cls_id}"
         items.append((lbl, (x0, y0, bw, bh)))
     items.sort()
@@ -3425,10 +3588,36 @@ def _label_sigs_differ(a: list[tuple], b: list[tuple], tol: float = 1e-3) -> boo
             used[matched_idx] = True
     return False
 
+_SYNC_CACHE_DB_LOCK = threading.Lock()
+_SYNC_CACHE_DIR = Path.home() / ".fiftyone_local_studio"
+_SYNC_CACHE_DB_PATH = _SYNC_CACHE_DIR / "sync_cache_v1.sqlite3"
+
+
+def _open_sync_cache_db():
+    import sqlite3
+
+    _SYNC_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(_SYNC_CACHE_DB_PATH), timeout=20.0)
+    conn.execute("PRAGMA journal_mode=WAL;")
+    conn.execute("PRAGMA synchronous=NORMAL;")
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS yolo_sig_cache (
+            lbl_path TEXT PRIMARY KEY,
+            mtime_ns INTEGER NOT NULL,
+            file_size INTEGER NOT NULL,
+            classes_sig TEXT NOT NULL,
+            sig_json TEXT NOT NULL
+        )
+        """
+    )
+    return conn
+
+
 def _collect_disk_signatures_fast(
     info: dict, disk_classes: list[str]
 ) -> dict[str, list[tuple] | None]:
-    """Read disk image filepaths and lightweight label signatures concurrently."""
+    """Read disk image filepaths and lightweight label signatures with mtime SQLite cache."""
     from concurrent.futures import ThreadPoolExecutor
 
     fmt = info["detected_type"]
@@ -3437,21 +3626,140 @@ def _collect_disk_signatures_fast(
     sigs: dict[str, list[tuple] | None] = {}
 
     if fmt == "yolo":
-        pairs: list[tuple[str, Path]] = []
+        classes_sig = "\x1f".join(classes_work)
+        pairs: list[tuple[str, Path, str]] = []
+        stat_map: dict[str, tuple[int, int]] = {}
+        lbl_dir_stats: dict[str, tuple[int, int]] = {}
+        for sp_meta in info["splits"].values():
+            lbl_dir_raw = sp_meta.get("labels_dir")
+            if lbl_dir_raw and os.path.isdir(lbl_dir_raw):
+                try:
+                    stack = [lbl_dir_raw]
+                    while stack:
+                        cur_d = stack.pop()
+                        with os.scandir(cur_d) as it:
+                            for entry in it:
+                                if entry.is_file(follow_symlinks=False):
+                                    st = entry.stat(follow_symlinks=False)
+                                    lbl_dir_stats[os.path.normcase(os.path.abspath(entry.path))] = (
+                                        int(st.st_mtime_ns),
+                                        int(st.st_size),
+                                    )
+                                elif entry.is_dir(follow_symlinks=False):
+                                    stack.append(entry.path)
+                except OSError:
+                    pass
+
         for sp_meta in info["splits"].values():
             img_dir = Path(sp_meta["images_dir"])
+            lbl_dir_base = Path(sp_meta["labels_dir"]) if sp_meta.get("labels_dir") else None
             for img_path in _collect_images_in_dir(img_dir):
-                lbl_path = _derive_yolo_label_path(
-                    img_path, root_dir=root, splits_meta=info["splits"]
-                )
+                if lbl_dir_base is not None:
+                    try:
+                        rel_img = img_path.relative_to(img_dir)
+                        lbl_path = lbl_dir_base / rel_img.with_suffix(".txt")
+                    except Exception:
+                        lbl_path = _derive_yolo_label_path(
+                            img_path, root_dir=root, splits_meta=info["splits"]
+                        )
+                else:
+                    lbl_path = _derive_yolo_label_path(
+                        img_path, root_dir=root, splits_meta=info["splits"]
+                    )
                 norm_fp = os.path.normcase(os.path.abspath(str(img_path)))
-                pairs.append((norm_fp, lbl_path))
+                norm_lbl = os.path.normcase(os.path.abspath(str(lbl_path)))
+                pairs.append((norm_fp, lbl_path, norm_lbl))
+                if norm_lbl in lbl_dir_stats:
+                    stat_map[norm_lbl] = lbl_dir_stats[norm_lbl]
+                elif lbl_dir_stats:
+                    stat_map[norm_lbl] = (-1, -1)
+                else:
+                    try:
+                        st = os.stat(lbl_path)
+                        stat_map[norm_lbl] = (int(st.st_mtime_ns), int(st.st_size))
+                    except OSError:
+                        stat_map[norm_lbl] = (-1, -1)
 
-        def _read_one(item: tuple[str, Path]) -> tuple[str, list[tuple]]:
-            return item[0], _parse_yolo_sig_fast(item[1], classes_work)
+        cached_by_lbl: dict[str, list[tuple]] = {}
+        existing_lbls = [nl for nl, st in stat_map.items() if st[0] != -1]
+        if existing_lbls:
+            try:
+                with _SYNC_CACHE_DB_LOCK:
+                    conn = _open_sync_cache_db()
+                    try:
+                        chunk = 750
+                        for idx in range(0, len(existing_lbls), chunk):
+                            part = existing_lbls[idx : idx + chunk]
+                            placeholders = ",".join("?" for _ in part)
+                            cur = conn.execute(
+                                f"SELECT lbl_path, mtime_ns, file_size, classes_sig, sig_json FROM yolo_sig_cache WHERE lbl_path IN ({placeholders})",
+                                part,
+                            )
+                            for row in cur.fetchall():
+                                nl = row[0]
+                                exp = stat_map.get(nl)
+                                if exp and exp[0] == row[1] and exp[1] == row[2] and row[3] == classes_sig:
+                                    raw_items = json.loads(row[4])
+                                    cached_by_lbl[nl] = [
+                                        (it[0], tuple(it[1])) for it in raw_items
+                                    ]
+                    finally:
+                        conn.close()
+            except Exception:
+                cached_by_lbl = {}
 
-        with ThreadPoolExecutor(max_workers=8) as ex:
-            sigs = dict(ex.map(_read_one, pairs, chunksize=256))
+        to_parse: list[tuple[str, Path, str]] = []
+        for norm_fp, lbl_path, norm_lbl in pairs:
+            st = stat_map.get(norm_lbl, (-1, -1))
+            if st[0] == -1:
+                sigs[norm_fp] = []
+            elif norm_lbl in cached_by_lbl:
+                sigs[norm_fp] = cached_by_lbl[norm_lbl]
+            else:
+                to_parse.append((norm_fp, lbl_path, norm_lbl))
+
+        if to_parse:
+            def _read_one(item: tuple[str, Path, str]) -> tuple[str, str, list[tuple]]:
+                return item[0], item[2], _parse_yolo_sig_fast(item[1], classes_work)
+
+            if len(to_parse) > 32:
+                with ThreadPoolExecutor(max_workers=8) as ex:
+                    parsed_list = list(ex.map(_read_one, to_parse, chunksize=64))
+            else:
+                parsed_list = [_read_one(it) for it in to_parse]
+
+            new_rows: list[tuple] = []
+            for norm_fp, norm_lbl, parsed in parsed_list:
+                sigs[norm_fp] = parsed
+                st = stat_map.get(norm_lbl, (-1, -1))
+                if st[0] != -1:
+                    new_rows.append(
+                        (
+                            norm_lbl,
+                            st[0],
+                            st[1],
+                            classes_sig,
+                            json.dumps([[lbl, list(bb)] for lbl, bb in parsed]),
+                        )
+                    )
+            if new_rows:
+                try:
+                    with _SYNC_CACHE_DB_LOCK:
+                        conn = _open_sync_cache_db()
+                        try:
+                            conn.executemany(
+                                """
+                                INSERT OR REPLACE INTO yolo_sig_cache
+                                (lbl_path, mtime_ns, file_size, classes_sig, sig_json)
+                                VALUES (?, ?, ?, ?, ?)
+                                """,
+                                new_rows,
+                            )
+                            conn.commit()
+                        finally:
+                            conn.close()
+                except Exception:
+                    pass
 
     elif fmt == "coco":
         for entry in info["coco_files"]:
@@ -3592,6 +3900,7 @@ def check_dataset_sync_status(
     if not dataset_name or not fo.dataset_exists(dataset_name):
         return {"enabled": False, "has_changes": False}
 
+    flush_pending_disk_syncs(timeout=10.0)
     ds = fo.load_dataset(dataset_name, reload=True)
     disk_sync = ds.info.get("disk_sync") or {}
     enabled = bool(disk_sync.get("enabled"))
@@ -4063,6 +4372,8 @@ def crop_dataset_sample(
     disk_label_file = None
     if sync_enabled:
         disk_label_file = sync_sample_labels_to_disk(ds, sample)
+    invalidate_facets_cache(dataset_name)
+    invalidate_view_ids_cache(dataset_name)
 
     serialized_sample = _serialize_sample_doc(ds, str(sample.id))
     return {

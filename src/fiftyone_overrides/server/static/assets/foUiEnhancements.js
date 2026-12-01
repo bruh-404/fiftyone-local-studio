@@ -6935,7 +6935,7 @@ export function FoSessionLifecycleGuard() {
     };
 
     sendHeartbeat();
-    const timer = setInterval(sendHeartbeat, 5000);
+    const timer = setInterval(sendHeartbeat, 12000);
 
     const onCloseSignal = () => {
       if (window.__foShutdownDone) return;
