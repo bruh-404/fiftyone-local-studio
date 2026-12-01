@@ -54,9 +54,10 @@ Everything operates **100% locally** on your machine—no images, labels, or met
      - **`THINKING` (Offline Engine 1 — Methods 1+2+3, Recommended):** Adds horizontal-flip checks, color-vector candidate recall, and Stage-3 structural `SSIM` + OpenCV `ORB` geometric verification with anchor-guarded clustering.
      - **`MAX` (Deep AI Engine 2 — Method 4 + Stage-3 Verification):** Uses `EfficientNet-B0` (1280-D visual embeddings) + cosine search + structural/color verification; includes a live **Hardware/GPU & Package Readiness Check** (explains missing packages or CPU vs CUDA GPU) and a one-click **Auto-Install & Prepare MAX** installer for Windows & Linux with proxy-safe error handling.
    - **Live Progress Bar, ETA & One-Click Return:** Non-blocking background job shows percentage, processed count, stage, live ETA, Cancel, and Run-in-Background; displays duplicate groups side by side with summary counts, and clicking the **Duplicates** button again immediately returns to the previous view of that section.
-7. **Global & Per-Image Label Visibility Toggle (Non-Destructive)**
-   - **Global Toggle (`Labels: ON / OFF`):** Hide or show all label overlays and tags across the entire grid and viewer with one click—strictly visual, no labels are ever deleted or modified.
+7. **Global & Per-Image Label Visibility + Per-Class Distinct Colors Toggle**
+   - **Global Label Toggle (`Labels: ON / OFF`):** Hide or show all label overlays and tags across the entire grid and viewer with one click—strictly visual, no labels are ever deleted or modified.
    - **Per-Image Modal Toggle (`Explore` & `Annotate`):** Dedicated eye button inside the sample viewer temporarily hides or reveals labels on the open image and automatically resets back to the global default when you exit or switch samples.
+   - **Per-Class Distinct Colors (`Class Colors: ON / OFF`):** Automatically assigns a distinct, high-contrast color to every label class (e.g., `person`, `bicycle`, `motorcycle`) across Grid thumbnails, Modal `Explore`, Modal `Annotate`, and QuickBar class filter dots; toggle OFF at any time to switch back to a uniform single-field color (saved across sessions).
 8. **Class Management (`+ Add Class` / `- Delete Class`)**
    - Add classes directly to the annotation schema and sync to `data.yaml` / COCO categories.
    - Delete classes with live impact counts in two safe modes:

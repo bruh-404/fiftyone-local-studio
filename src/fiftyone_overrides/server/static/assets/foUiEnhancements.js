@@ -489,6 +489,10 @@ const I18N = {
       labelsOff: "Labels: OFF",
       labelsOnTitle: "Labels visible globally — click to hide overlays for cleaner inspection (no labels are deleted)",
       labelsOffTitle: "Labels hidden globally — click to show overlays again (no labels were deleted)",
+      classColorsOn: "Class Colors: ON",
+      classColorsOff: "Class Colors: OFF",
+      classColorsOnTitle: "Per-class colors ON — each class label uses a distinct color (click to switch to single color)",
+      classColorsOffTitle: "Per-class colors OFF — all classes share one color (click to color each class differently)",
       findDuplicates: "Duplicates",
       findDuplicatesTitle: "Find duplicate & near-duplicate images in the active section",
       dupExitBtn: (n) => `Duplicates (${n}) · Exit`,
@@ -1089,16 +1093,17 @@ const I18N = {
         },
         {
           id: "label_toggle",
-          priority: "Priority 8 · Clean Visual Inspection",
-          title: "8. Global & Per-Image Label Visibility Toggle (Non-Destructive)",
+          priority: "Priority 8 · Clean Visual Inspection & Per-Class Colors",
+          title: "8. Label Visibility Toggle & Per-Class Distinct Colors (ON / OFF)",
           summary:
-            "Hide or show drawn bounding boxes and tags anytime to inspect clean images underneath—strictly visual, no labels are ever deleted or modified.",
+            "Hide or show drawn bounding boxes anytime (non-destructively) and color every class label (e.g. person, bicycle, motorcycle) with its own distinct high-contrast color.",
           bullets: [
-            "Global Toggle ('Labels: ON / OFF' in Top Bar): One click hides or shows all label overlays and tags across every image in the grid and viewer simultaneously.",
+            "Per-Class Distinct Colors ('Class Colors: ON / OFF' in Top Bar): When ON, each class automatically receives a unique high-contrast color across Grid thumbnails, Modal Explore, and Modal Annotate—with a matching color dot on every Class filter pill. Click anytime to turn OFF and return all classes to a single uniform color.",
+            "Global Label Toggle ('Labels: ON / OFF' in Top Bar): One click hides or shows all label overlays and tags across every image in the grid and viewer simultaneously (no labels are ever deleted).",
             "Per-Image Toggle (Eye Icon Inside Modal): When viewing an image in Explore or Annotate, click the Eye button beside the Crop button to temporarily hide or reveal labels ONLY on that open image.",
             "Auto-Reset on Exit: Leaving the opened image (closing the modal or stepping to Next/Prev image) automatically resets that image back to your current Global default.",
           ],
-          tip: "Tip: If Global Labels is OFF, you can still click the Eye button inside an open image to peek at its labels temporarily—closing it returns to Global OFF.",
+          tip: "Tip: Combine 'Class Colors: ON' with the Class filter pills to spot mislabeled classes at a glance across large datasets.",
           diagram: "label_toggle",
         },
         {
@@ -1245,6 +1250,10 @@ const I18N = {
       labelsOff: "Labels: AUS",
       labelsOnTitle: "Labels global sichtbar — klicken zum Ausblenden (es werden keine Labels gelöscht)",
       labelsOffTitle: "Labels global ausgeblendet — klicken zum Einblenden (keine Labels wurden gelöscht)",
+      classColorsOn: "Klassenfarben: EIN",
+      classColorsOff: "Klassenfarben: AUS",
+      classColorsOnTitle: "Klassenfarben aktiv — jede Klasse erhält eine eigene Farbe (klicken für einheitliche Farbe)",
+      classColorsOffTitle: "Klassenfarben aus — alle Klassen nutzen eine Farbe (klicken für verschiedene Farben pro Klasse)",
       findDuplicates: "Duplikate",
       findDuplicatesTitle: "Doppelte & sehr ähnliche Bilder im aktiven Bereich suchen",
       dupExitBtn: (n) => `Duplikate (${n}) · Zurück`,
@@ -1845,16 +1854,17 @@ const I18N = {
         },
         {
           id: "label_toggle",
-          priority: "Priorität 8 · Saubere Bildprüfung",
-          title: "8. Globale & Einzelbild-Schaltfläche für Label-Sichtbarkeit (ohne Löschen)",
+          priority: "Priorität 8 · Saubere Bildprüfung & Klassenfarben",
+          title: "8. Label-Sichtbarkeit & eigene Farben pro Klasse (EIN / AUS)",
           summary:
-            "Blenden Sie gezeichnete Boxen und Tags jederzeit rein visuell aus oder ein, um Bilder frei zu prüfen – es werden niemals Labels gelöscht.",
+            "Blenden Sie Boxen jederzeit rein visuell aus/ein und stellen Sie jede Klasse (z. B. Person, Fahrrad, Motorrad) in einer eigenen, klar unterscheidbaren Farbe dar.",
           bullets: [
-            "Globaler Umschalter ('Labels: EIN / AUS' in der oberen Leiste): Blendet mit einem Klick alle Label-Overlays und Tags im gesamten Raster und Viewer aus oder ein.",
+            "Klassenfarben ('Klassenfarben: EIN / AUS' in der oberen Leiste): Wenn aktiv, erhält jede Klasse automatisch eine eigene Kontrastfarbe in Raster, Explore und Annotate (inkl. passendem Farbpunkt im Klassenfilter). Per Klick jederzeit deaktivierbar.",
+            "Globaler Label-Umschalter ('Labels: EIN / AUS' in der oberen Leiste): Blendet mit einem Klick alle Label-Overlays und Tags im gesamten Raster und Viewer aus oder ein (ohne Löschen).",
             "Einzelbild-Umschalter (Augensymbol im Viewer): Schaltet in Explore und Annotate die Labels temporär nur für das aktuell geöffnete Bild um.",
             "Automatisches Zurücksetzen beim Verlassen: Beim Schließen des Bildes oder Wechsel zum nächsten/vorherigen Bild springt die Sichtbarkeit automatisch auf den globalen Standard zurück.",
           ],
-          tip: "Tipp: Selbst wenn 'Labels: AUS' global aktiv ist, können Sie über das Augensymbol im geöffneten Bild kurz die Boxen dieses einen Bildes ansehen.",
+          tip: "Tipp: Mit 'Klassenfarben: EIN' erkennen Sie falsch gelabelte Klassen beim Durchblättern sofort auf einen Blick.",
           diagram: "label_toggle",
         },
         {
@@ -2001,6 +2011,10 @@ const I18N = {
       labelsOff: "لیبل‌ها: خاموش",
       labelsOnTitle: "لیبل‌ها به صورت کلی نمایش داده می‌شوند — برای مخفی کردن موقت کلیک کنید (هیچ لیبلی حذف نمی‌شود)",
       labelsOffTitle: "لیبل‌ها به صورت کلی مخفی هستند — برای نمایش مجدد کلیک کنید (هیچ لیبلی حذف نشده است)",
+      classColorsOn: "رنگ کلاس‌ها: روشن",
+      classColorsOff: "رنگ کلاس‌ها: خاموش",
+      classColorsOnTitle: "رنگ مجزای کلاس‌ها روشن است — هر کلاس با یک رنگ متفاوت نمایش داده می‌شود (برای حالت تک‌رنگ کلیک کنید)",
+      classColorsOffTitle: "رنگ مجزای کلاس‌ها خاموش است — همه کلاس‌ها یک‌رنگ هستند (برای نمایش هر کلاس با رنگ جدا کلیک کنید)",
       findDuplicates: "یافتن تکراری‌ها",
       findDuplicatesTitle: "شناسایی عکس‌های تکراری و مشابه در بخش فعلی",
       dupExitBtn: (n) => `تکراری‌ها (${n}) · بازگشت`,
@@ -2601,16 +2615,17 @@ const I18N = {
         },
         {
           id: "label_toggle",
-          priority: "اولویت ۸ · بررسی تمیز تصاویر بدون لیبل",
-          title: "۸. دکمه نمایش/مخفی کردن لیبل‌ها در حالت کلی و داخل تصویر (بدون حذف لیبل)",
+          priority: "اولویت ۸ · بررسی تمیز تصاویر و رنگ مجزای کلاس‌ها",
+          title: "۸. نمایش/مخفی کردن لیبل‌ها و رنگ متفاوت برای هر کلاس (روشن / خاموش)",
           summary:
-            "هر زمان خواستید خودِ عکس را بدون شلوغی باکس‌ها و برچسب‌ها بررسی کنید، نمایش لیبل‌ها را با یک کلیک خاموش یا روشن کنید — این قابلیت کاملاً نمایشی است و هیچ لیبلی حذف نمی‌شود.",
+            "هر زمان خواستید لیبل‌ها را بدون حذف مخفی کنید و هر کلاس (مثلاً انسان، موتور، دوچرخه) را با یک رنگ اختصاصی و متمایز ببینید — هر دو قابلیت با یک کلیک فعال یا غیرفعال می‌شوند.",
           bullets: [
-            "حالت کلی (دکمه «لیبل‌ها: روشن / خاموش» در نوار بالا): با یک کلیک نمایش تمام باکس‌ها و تگ‌ها را روی کل تصاویر صفحه خاموش یا روشن می‌کند.",
+            "رنگ مجزای کلاس‌ها (دکمه «رنگ کلاس‌ها: روشن / خاموش» در نوار بالا): در حالت روشن، هر کلاس به‌طور خودکار یک رنگ کاملاً متمایز و پرکنتراست در گالری، مودال Explore و حالت ویرایش Annotate می‌گیرد و کنار نام هر کلاس در نوار بالا هم نقطه هم‌رنگ آن نمایش داده می‌شود؛ با یک کلیک می‌توانید آن را خاموش کنید تا همه کلاس‌ها یک‌رنگ شوند.",
+            "حالت کلی نمایش لیبل (دکمه «لیبل‌ها: روشن / خاموش» در نوار بالا): با یک کلیک نمایش تمام باکس‌ها و تگ‌ها را روی کل تصاویر صفحه خاموش یا روشن می‌کند (هیچ لیبلی حذف نمی‌شود).",
             "حالت انتخاب تصویر (دکمه چشم داخل مودال در Explore و Annotate): هنگام باز بودن یک عکس، با زدن آیکون چشم کنار دکمه برش، لیبل فقط برای همان تصویر به‌صورت موقت مخفی یا ظاهر می‌شود.",
             "بازگشت خودکار به حالت پیش‌فرض: به محض بستن عکس یا رفتن به تصویر بعدی/قبلی، وضعیت موقت آن تصویر خودکار پاک می‌شود و به حالت کلی (پیش‌فرض) برمی‌گردد.",
           ],
-          tip: "نکته: حتی وقتی در حالت کلی لیبل‌ها خاموش هستند، می‌توانید داخل یک عکس مشخص روی دکمه چشم بزنید تا فقط لیبل همان یک عکس را ببینید و با خروج دوباره خاموش شود.",
+          tip: "نکته: با روشن بودن «رنگ کلاس‌ها» در دیتاست‌های چندکلاسه، اشتباهات لیبل‌گذاری (مثلاً برچسب موتور به‌جای دوچرخه) در یک نگاه مشخص می‌شوند.",
           diagram: "label_toggle",
         },
         {
@@ -7408,4 +7423,40 @@ export function FoSaveExitModalHost() {
         )
     )
   );
+}
+
+
+export const FO_CLASS_COLOR_PALETTE = [
+  "#22c55e",
+  "#38bdf8",
+  "#f43f5e",
+  "#facc15",
+  "#a855f7",
+  "#fb923c",
+  "#14b8a6",
+  "#ec4899",
+  "#84cc16",
+  "#6366f1",
+  "#ef4444",
+  "#06b6d4",
+  "#f59e0b",
+  "#8b5cf6",
+  "#10b981",
+  "#e879f9",
+  "#3b82f6",
+  "#f97316",
+  "#eab308",
+  "#2dd4bf",
+];
+
+export function getFoClassColor(classes, className) {
+  if (!className) return FO_CLASS_COLOR_PALETTE[0];
+  const idx = Array.isArray(classes) ? classes.indexOf(className) : -1;
+  if (idx >= 0) return FO_CLASS_COLOR_PALETTE[idx % FO_CLASS_COLOR_PALETTE.length];
+  let hash = 0;
+  const s = String(className);
+  for (let i = 0; i < s.length; i++) {
+    hash = ((hash << 5) - hash + s.charCodeAt(i)) | 0;
+  }
+  return FO_CLASS_COLOR_PALETTE[Math.abs(hash) % FO_CLASS_COLOR_PALETTE.length];
 }

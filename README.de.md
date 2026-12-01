@@ -52,9 +52,10 @@ Alle Abläufe laufen **100 % lokal** auf Ihrem Rechner – keine Bilder oder Ann
      - **`THINKING` (Offline-Engine 1 – Methoden 1+2+3, Empfohlen):** Ergänzt Spiegelungs-Prüfung, Farbvektor-Kandidaten sowie Stufe-3-Verifikation per `SSIM` und OpenCV `ORB`.
      - **`MAX` (Deep-AI-Engine 2 – Methode 4 + Stufe-3-Prüfung):** 1280-D `EfficientNet-B0`-Embeddings + Kosinus-Suche + Struktur-/Farbprüfung inklusive **Hardware-/GPU- & Paket-Diagnose** und **Ein-Klick-Auto-Installer** für Windows & Linux mit Proxy-sicherer Fehlerbehandlung.
    - **Live-Fortschrittsbalken, ETA & Ein-Klick-Rückkehr:** Nicht-blockierender Hintergrund-Scan mit Prozentanzeige, Restzeit (ETA), Abbrechen und Hintergrundmodus; zeigt gefundene Gruppen direkt nebeneinander und kehrt per erneutem Klick auf **`Duplikate`** zur vorherigen Ansicht zurück.
-7. **Globale & Einzelbild-Schaltfläche für Label-Sichtbarkeit (ohne Löschen)**
+7. **Label-Sichtbarkeit & eigene Farbe je Klasse (ein-/ausschaltbar)**
    - **Global (`Labels: EIN / AUS`):** Blendet alle Label-Boxen und Tags im Raster und Viewer rein visuell aus oder ein – keine Labels werden gelöscht oder verändert.
    - **Im Einzelbild-Viewer (`Explore` & `Annotate`):** Eigenes Augensymbol blendet Labels temporär nur für das geöffnete Bild um und setzt beim Schließen oder Bildwechsel automatisch auf den globalen Standard zurück.
+   - **Klassenfarben (`Klassenfarben: EIN / AUS`):** Weist jeder Label-Klasse (z. B. `person`, `bicycle`, `motorcycle`) eine eigene, kontrastreiche Farbe mit passendem Farbpunkt im Klassenfilter zu – konsistent im Raster, in `Explore` und in `Annotate`; jederzeit per Klick auf einheitliche Feldfarbe umschaltbar (wird gespeichert).
 8. **Klassenverwaltung (`+ Klasse hinzu` / `- Klasse löschen`)**
    - Neue Klassen direkt im Schema und in `data.yaml` / COCO JSON anlegen.
    - Klassen löschen mit Vorab-Zählung in zwei sicheren Modi: **Nur Boxen entfernen (inkl. YOLO-ID-Neuzuordnung)** oder **Bilder + Labels löschen**.
